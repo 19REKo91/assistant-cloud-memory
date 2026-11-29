@@ -1,5 +1,14 @@
 # آخر تحديث
 
+**2026-11-29 — مثلث العناصر:** أُضيف ET-R02 لاختبار مبرهنة الفيريال في الذرات متعددة الإلكترونات (He وLi). النتيجة: النسبة الفيريالية ثابتة في النموذج الكولومي، لذا تُحفظ كقيد تحقق لا كضلع عددي متغير. تم تحديث دليل المشروع وفهرس المشاريع.
+
+- [ET-R01 — الهيدروجين](https://github.com/19REKo91/assistant-cloud-memory/blob/main/PROJECTS/elements-triangle/research/ET-R01_HYDROGEN_ATOMIC_BASELINE_2026-11-29.md)
+- [ET-R02 — الفيريال متعدد الإلكترونات](https://github.com/19REKo91/assistant-cloud-memory/blob/main/PROJECTS/elements-triangle/research/ET-R02_MULTIELECTRON_VIRIAL_TEST_2026-11-29.md)
+
+---
+
+# آخر تحديث
+
 **2026-11-29 — مثلث العناصر:** أُضيف سجل البحث ET-R01 عن الحالة الأرضية للهيدروجين، المقاييس الشعاعية الكمومية، مبرهنة الفيريال، وحدود مقارنة طاقة التأين للذرات متعددة الإلكترونات. أُنشئ دليل المشروع `PROJECTS/elements-triangle/README.md`، ووُسّع فهرس المشاريع. النتائج لا تعتمد أضلاعاً أو زوايا بعد.
 
 - [ميثاق التأسيس 0.1](https://github.com/19REKo91/assistant-cloud-memory/blob/main/PROJECTS/elements-triangle/ELEMENTS_TRIANGLE_FOUNDATION_0.1.md)
