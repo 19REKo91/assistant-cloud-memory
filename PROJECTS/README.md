@@ -10,6 +10,7 @@
 - [ELEMENTS_TRIANGLE_FOUNDATION_0.1.md](./elements-triangle/ELEMENTS_TRIANGLE_FOUNDATION_0.1.md) — ميثاق التأسيس العلمي الجديد، مستقل عن الإصدارات التاريخية لإطار المثلث الكوني.
 - [ET-R01 — Hydrogen atomic baseline](./elements-triangle/research/ET-R01_HYDROGEN_ATOMIC_BASELINE_2026-11-29.md) — الاختبار الذري الأول ومراجعة تطبيق مبرهنة الفيريال.
 - [ET-R02 — Multi-electron virial test](./elements-triangle/research/ET-R02_MULTIELECTRON_VIRIAL_TEST_2026-11-29.md) — اختبار الفيريال للهيليوم والليثيوم وتحديد دورها كقيد اتساق.
+- [ET-R03 — Electron-cloud spatial scale](./elements-triangle/research/ET-R03_ELECTRON_CLOUD_SPATIAL_SCALE_2026-11-29.md) — تعريف مرشح لمقياس مكاني ذري قابل للتعميم.
 
 **الحالة:** تأسيس وبحث مفتوح؛ لا يحتوي معادلات أضلاع أو زوايا معتمدة، ولا يغيّر أي مرجع تاريخي.
 
