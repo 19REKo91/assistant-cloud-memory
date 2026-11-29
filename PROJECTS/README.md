@@ -6,7 +6,9 @@
 
 المسار: [`PROJECTS/elements-triangle/`](./elements-triangle/)
 
+- [README.md](./elements-triangle/README.md) — دليل المشروع وسجلات البحث.
 - [ELEMENTS_TRIANGLE_FOUNDATION_0.1.md](./elements-triangle/ELEMENTS_TRIANGLE_FOUNDATION_0.1.md) — ميثاق التأسيس العلمي الجديد، مستقل عن الإصدارات التاريخية لإطار المثلث الكوني.
+- [ET-R01 — Hydrogen atomic baseline](./elements-triangle/research/ET-R01_HYDROGEN_ATOMIC_BASELINE_2026-11-29.md) — الاختبار الذري الأول ومراجعة تطبيق مبرهنة الفيريال.
 
 **الحالة:** تأسيس وبحث مفتوح؛ لا يحتوي معادلات أضلاع أو زوايا معتمدة، ولا يغيّر أي مرجع تاريخي.
 
