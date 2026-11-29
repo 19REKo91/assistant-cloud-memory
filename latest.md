@@ -1,5 +1,15 @@
 # آخر تحديث
 
+**2026-11-29 — مثلث العناصر:** أُضيف ET-R03 لتعريف مرشح مقياس الامتداد المكاني للغيمة الإلكترونية: جذر متوسط مربع بُعد الإلكترونات عن النواة، مع مقارنته بمتوسط المسافة وقمة التوزيع. الحالة: مرشح قيد الاختبار، لا ضلع معتمد.
+
+- [ET-R01 — الهيدروجين](https://github.com/19REKo91/assistant-cloud-memory/blob/main/PROJECTS/elements-triangle/research/ET-R01_HYDROGEN_ATOMIC_BASELINE_2026-11-29.md)
+- [ET-R02 — الفيريال متعدد الإلكترونات](https://github.com/19REKo91/assistant-cloud-memory/blob/main/PROJECTS/elements-triangle/research/ET-R02_MULTIELECTRON_VIRIAL_TEST_2026-11-29.md)
+- [ET-R03 — مقياس الامتداد المكاني](https://github.com/19REKo91/assistant-cloud-memory/blob/main/PROJECTS/elements-triangle/research/ET-R03_ELECTRON_CLOUD_SPATIAL_SCALE_2026-11-29.md)
+
+---
+
+# آخر تحديث
+
 **2026-11-29 — مثلث العناصر:** أُضيف ET-R02 لاختبار مبرهنة الفيريال في الذرات متعددة الإلكترونات (He وLi). النتيجة: النسبة الفيريالية ثابتة في النموذج الكولومي، لذا تُحفظ كقيد تحقق لا كضلع عددي متغير. تم تحديث دليل المشروع وفهرس المشاريع.
 
 - [ET-R01 — الهيدروجين](https://github.com/19REKo91/assistant-cloud-memory/blob/main/PROJECTS/elements-triangle/research/ET-R01_HYDROGEN_ATOMIC_BASELINE_2026-11-29.md)
