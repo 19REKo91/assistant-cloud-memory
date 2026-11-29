@@ -7,6 +7,7 @@
 ## نقطة البداية
 - [ميثاق التأسيس 0.1](./ELEMENTS_TRIANGLE_FOUNDATION_0.1.md)
 - [ET-R01 — الأساس الذري للهيدروجين ومراجعة مبرهنة الفيريال](./research/ET-R01_HYDROGEN_ATOMIC_BASELINE_2026-11-29.md)
+- [ET-R02 — اختبار الفيريال متعدد الإلكترونات](./research/ET-R02_MULTIELECTRON_VIRIAL_TEST_2026-11-29.md)
 
 ## قواعد العمل
 - ابدأ بالميثاق ثم سجلات البحث.
