@@ -1,5 +1,13 @@
 # آخر تحديث
 
+**2026-11-29 — صيانة المستودع:** أُضيفت نقطة دخول موحدة للمساعد `ASSISTANT_START_HERE.md` وربطت من `README.md` و`INDEX.md`. جرى توحيد ترتيب القراءة في `CONTEXT.md` و`CORE/operating-rules.md`. أُعيد توليد `MANIFEST.json` بالإصدار 3 من شجرة Git كاملة غير مقتطعة: 610 ملفات و136 مجلداً، مع توثيق لقطة المصدر وطريقة بناء روابط Raw. لم تُنقل أو تُحذف أي أصول أو ملفات مشاريع.
+
+- [نقطة بدء المساعد](https://github.com/19REKo91/assistant-cloud-memory/blob/main/ASSISTANT_START_HERE.md)
+- [الفهرس العام](https://github.com/19REKo91/assistant-cloud-memory/blob/main/INDEX.md)
+- [الجرد المحدّث](https://github.com/19REKo91/assistant-cloud-memory/blob/main/MANIFEST.json)
+
+---
+
 **2026-11-29 — مثلث العناصر:** أُضيف ET-R03 لتعريف مرشح مقياس الامتداد المكاني للغيمة الإلكترونية: جذر متوسط مربع بُعد الإلكترونات عن النواة، مع مقارنته بمتوسط المسافة وقمة التوزيع. الحالة: مرشح قيد الاختبار، لا ضلع معتمد.
 
 - [ET-R01 — الهيدروجين](https://github.com/19REKo91/assistant-cloud-memory/blob/main/PROJECTS/elements-triangle/research/ET-R01_HYDROGEN_ATOMIC_BASELINE_2026-11-29.md)
