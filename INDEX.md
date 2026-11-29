@@ -6,6 +6,7 @@
 
 ## ابدأ هنا
 
+| [`ASSISTANT_START_HERE.md`](https://raw.githubusercontent.com/19REKo91/assistant-cloud-memory/main/ASSISTANT_START_HERE.md) | نقطة بدء موحدة للمساعد وترتيب القراءة | عام |
 | الملف | رابط Raw | الوصف | المشروع |
 |---|---|---|---|
 | [`INDEX.md`](https://raw.githubusercontent.com/19REKo91/assistant-cloud-memory/main/INDEX.md) | فهرس القراءة الآلية | عام |
