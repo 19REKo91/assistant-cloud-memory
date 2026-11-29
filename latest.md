@@ -1,5 +1,13 @@
 # آخر تحديث
 
+**2026-11-29 — مثلث العناصر:** أُضيف سجل البحث ET-R01 عن الحالة الأرضية للهيدروجين، المقاييس الشعاعية الكمومية، مبرهنة الفيريال، وحدود مقارنة طاقة التأين للذرات متعددة الإلكترونات. أُنشئ دليل المشروع `PROJECTS/elements-triangle/README.md`، ووُسّع فهرس المشاريع. النتائج لا تعتمد أضلاعاً أو زوايا بعد.
+
+- [ميثاق التأسيس 0.1](https://github.com/19REKo91/assistant-cloud-memory/blob/main/PROJECTS/elements-triangle/ELEMENTS_TRIANGLE_FOUNDATION_0.1.md)
+- [دليل المشروع](https://github.com/19REKo91/assistant-cloud-memory/blob/main/PROJECTS/elements-triangle/README.md)
+- [ET-R01 — سجل البحث الأول](https://github.com/19REKo91/assistant-cloud-memory/blob/main/PROJECTS/elements-triangle/research/ET-R01_HYDROGEN_ATOMIC_BASELINE_2026-11-29.md)
+
+---
+
 **إضافة جديدة — 2026-11-29:** أُنشئ `PROJECTS/elements-triangle/ELEMENTS_TRIANGLE_FOUNDATION_0.1.md` بوصفه ميثاق تأسيس مستقل لمشروع «مثلث العناصر» (الإصدار 0.1). لا يغيّر الإصدارات التاريخية ولا يعتمد معادلات أضلاع أو زوايا. أُضيف رابط الملف إلى `INDEX.md` وفهرس المشاريع `PROJECTS/README.md`.
 
 ---
