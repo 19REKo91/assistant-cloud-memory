@@ -71,6 +71,7 @@
 كل جزء أصغر من 90,000 بايت؛ اتبع فهرس كل مجموعة وأعد جمع الأجزاء بالترتيب دون إدخال فواصل.
 
 
+| [`PROJECTS/elements-triangle/ELEMENTS_TRIANGLE_FOUNDATION_0.1.md`](https://raw.githubusercontent.com/19REKo91/assistant-cloud-memory/main/PROJECTS/elements-triangle/ELEMENTS_TRIANGLE_FOUNDATION_0.1.md) | ميثاق تأسيس مشروع مثلث العناصر — الإصدار 0.1 | مثلث العناصر |
 ## خريطة المشاريع — تحديث 2026-11-16
 
 للتنقل حسب المشروع بدلاً من البحث بين الملفات:
