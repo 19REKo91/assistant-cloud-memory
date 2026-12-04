@@ -24,8 +24,8 @@
 | النموذج | وسيط MAE | متوسط MAE | وسيط R² |
 |---|---:|---:|---:|
 | raw_plus_box_b_0p016 | 2.146332 | 2.170818 | 0.42994 |
-| raw_plus_equal_width_8_bins | 2.149968 | 2.169699 | 0.44397 |
-| raw_plus_quantile_8_bins | 2.161155 | 2.173377 | 0.45216 |
+| raw_plus_equal_width_matched_bins | 2.149968 | 2.169699 | 0.44397 |
+| raw_plus_quantile_matched_bins | 2.161155 | 2.173377 | 0.45216 |
 | raw_plus_box_b_0p020 | 2.163853 | 2.174280 | 0.41162 |
 | raw_plus_box_b_0p012 | 2.170658 | 2.175369 | 0.42940 |
 | raw_mass_M_M2 | 2.226160 | 2.255867 | 0.40405 |
@@ -43,8 +43,8 @@
 | raw_plus_box_b_0p012 | 30/30 | 27/30 |
 | raw_plus_box_b_0p016 | 30/30 | 28/30 |
 | raw_plus_box_b_0p020 | 30/30 | 26/30 |
-| raw_plus_equal_width_8_bins | 30/30 | 25/30 |
-| raw_plus_quantile_8_bins | 30/30 | 25/30 |
+| raw_plus_equal_width_matched_bins | 30/30 | 25/30 |
+| raw_plus_quantile_matched_bins | 30/30 | 25/30 |
 
 ## خاصية المقياس الثنائي
 - حدود الصندوق L=b×2^n وموقعه النسبي لا يتغيران عند استبدال b بـ 2^k×b مع إزاحة n بمقدار k.
