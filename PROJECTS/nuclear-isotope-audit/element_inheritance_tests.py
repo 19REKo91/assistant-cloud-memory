@@ -231,11 +231,12 @@ def main():
                           "final_partial_cumulative_defect_u":float(result["cumulative_observed_sum_u"].iloc[-1]),
                           "meaning":meanings[name]})
     pd.DataFrame(summaries).to_csv(OUT/"element_inheritance_nuclear_track_summary.csv",index=False,na_rep="NA",encoding="utf-8-sig")
-    report=["# اختبارات الوراثة التراكمية بين العناصر — H إلى Og","",
+    report = [
+      "# اختبارات الوراثة التراكمية بين العناصر — H إلى Og", "",
       "## الفصل المنهجي",
       "- اختبار فاقد الصندوق مستقل عن اختبار عيب الكتلة النووي.",
       "- الرصيد الموروث عند Z هو مجموع الإضافات المرصودة للعناصر السابقة، ثم تضاف إضافة Z.",
-      "- لا تُستخدم فروق عنصرين متجاورين بديلاً عن الرصيد الموروث.","",
+      "- لا تُستخدم فروق عنصرين متجاورين بديلاً عن الرصيد الموروث.", "",
       "## اختبار فاقد الصندوق",
       f"- عدد العناصر: {len(box)} (Z=1..118).",
       "- مصدر الكتل: PROJECTS/triangle-framework/6.5.0/elements_input_118.csv؛ حُفظ M_source وحالة توفر الكتلة لكل عنصر، مع إبقاء Data_Quality كعلم عام للسجل.",
@@ -245,6 +246,7 @@ def main():
       f"- مجموع الفاقد التراكمي عند Og بعد استبعاد الصفوف التي لا تحتوي كتلة رقمية صالحة فقط: {float(box['cumulative_box_loss_u'].iloc[-1]):.12f} u.",
       f"- حالات توفر قيمة الكتلة حسب M وM_source: {box['mass_value_status'].value_counts().to_dict()}.",
       f"- الصفوف المستبعدة من الإضافة لغياب الكتلة نفسها: {int(box['mass_value_status'].eq('MISSING_MASS').sum())}.",
+    ]
     rn_row = box[box["Z"] == 86]
     if not rn_row.empty:
         rr = rn_row.iloc[0]
@@ -253,12 +255,14 @@ def main():
             f"وعلم السجل العام Data_Quality={rr['Data_Quality']} لا يلغي توفر الكتلة؛ "
             f"أُدرجت مساهمته {float(rr['new_box_loss_u']):.6f} u."
         )
-    report.append("")
+    report += [
+      "",
       "## عيب الكتلة النووي — جميع النظائر",
       f"- عدد سجلات النظائر المطابقة: {len(isotopes)}؛ عدد العناصر الممثلة: {isotopes['Z'].nunique()}.",
       "- عيب كل نظير محفوظ منفرداً؛ لا تُجمع نظائر العنصر الواحد في قيمة واحدة.",
-      "- عيب الكتلة مشتق من طاقة الربط المنشورة في AME2020، وليس قياساً مستقلاً عنها.","",
-      "## المسارات التمثيلية الثلاثة"]
+      "- عيب الكتلة مشتق من طاقة الربط المنشورة في AME2020، وليس قياساً مستقلاً عنها.", "",
+      "## المسارات التمثيلية الثلاثة"
+    ]
     for x in summaries:
         report.append(f"- {x['track']}: اختيار موثق لـ {x['elements_with_selected_isotope']} عنصراً، وNA لـ {x['elements_without_selection']}؛ الرصيد الجزئي عند Og {x['final_partial_cumulative_defect_u']:.12f} u. القاعدة: {x['meaning']}.")
     report += ["","## قيد قراءة التراكم",
