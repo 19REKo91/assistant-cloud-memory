@@ -86,3 +86,18 @@
 - [Vision Bridge](https://github.com/19REKo91/assistant-cloud-memory/tree/main/vision-bridge)
 
 > ملاحظة تنظيمية: جرى تحديث خريطة المشاريع وإضافة دليل لها. لم تُنقل الملفات الأصلية أو تُحذف؛ ملفات الجذر القديمة ستظل في مساراتها حتى يكتمل تدقيق الارتباطات، منعاً لكسر الروابط أو سير العمل.
+
+
+## إضافات فرع تجريبي — تدقيق الصندوق والتنبؤ (2026-12-04)
+
+> هذه الملفات موجودة على الفرع `audit/predictive-box-tests-2026-12-04` فقط؛ لم تُدمج في `main`.
+
+| الملف | الرابط | الغرض |
+|---|---|---|
+| `PROJECTS/nuclear-isotope-audit/README.md` | [README](https://github.com/19REKo91/assistant-cloud-memory/blob/audit/predictive-box-tests-2026-12-04/PROJECTS/nuclear-isotope-audit/README.md) | دليل تدقيق AME2020/NUBASE2020 |
+| `element_inheritance_tests.py` | [البرنامج](https://github.com/19REKo91/assistant-cloud-memory/blob/audit/predictive-box-tests-2026-12-04/PROJECTS/nuclear-isotope-audit/element_inheritance_tests.py) | تصحيح توفر الكتلة ومسارات التراكم |
+| `predictive_box_holdout.py` | [اختبار التنبؤ](https://github.com/19REKo91/assistant-cloud-memory/blob/audit/predictive-box-tests-2026-12-04/PROJECTS/nuclear-isotope-audit/predictive_box_holdout.py) | حجب عناصر كاملة ومقارنة الصندوق بالكتلة الخام وضوابط التقسيم |
+| سجل التدقيق | [AUDIT_2026-12-04](https://github.com/19REKo91/assistant-cloud-memory/blob/audit/predictive-box-tests-2026-12-04/PROJECTS/nuclear-isotope-audit/notes/AUDIT_2026-12-04_PREDICTIVE_BOX_REVIEW.md) | الأخطاء والنتائج وحدود الاستنتاج |
+| تقرير التنبؤ | [report_ar_predictive_box_holdout.md](https://github.com/19REKo91/assistant-cloud-memory/blob/audit/predictive-box-tests-2026-12-04/PROJECTS/nuclear-isotope-audit/outputs/report_ar_predictive_box_holdout.md) | نتائج Python الفعلية |
+| تقرير التراكم | [report_ar_element_inheritance.md](https://github.com/19REKo91/assistant-cloud-memory/blob/audit/predictive-box-tests-2026-12-04/PROJECTS/nuclear-isotope-audit/outputs/report_ar_element_inheritance.md) | مجموع العناصر الـ118 بعد تصحيح Rn |
+| تشغيل الاختبار | [GitHub Actions #47327769832](https://github.com/19REKo91/assistant-cloud-memory/actions/runs/47327769832) | سجل تشغيل ناجح |
