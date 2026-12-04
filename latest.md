@@ -1,5 +1,17 @@
 # آخر تحديث
 
+**2026-12-04 — اختبار العيب الكتلي التراكمي شُغّل بنجاح:** GitHub Actions #23 اكتمل بنجاح على الفرع البحثي. شُغّل التدقيق الأساسي، ثم اختبار ΔD₂ بين (Z,N) و(Z,N+2)، ثم التحقق المستقل مع تخطي اختبار الصندوق القديم. النتائج: 2,301 مقارنة عبر 107 عناصر؛ متوسط ΔD₂ = 0.01683221u ووسيطه 0.01645138u. تحقق الكتل الذرية المستقل أعطى فرقاً وسيطاً 0.00000324MeV فقط. 0.016 قريب من المقياس المركزي، لكنه ليس ثابتاً عاماً مثبتاً ولا يثبت أن العيب هو القوة النووية. أُرشفت ملفات النتائج على الفرع، ولم تتغير ملفات main.
+
+- [تشغيل GitHub Actions #23](https://github.com/19REKo91/assistant-cloud-memory/actions/runs/47334483874)
+- [التقرير الناتج](https://github.com/19REKo91/assistant-cloud-memory/blob/research/mass-defect-cumulative-016-2026-12-04/PROJECTS/nuclear-isotope-audit/outputs/report_ar_mass_defect_016_cumulative.md)
+- [CSV المقارنات](https://github.com/19REKo91/assistant-cloud-memory/blob/research/mass-defect-cumulative-016-2026-12-04/PROJECTS/nuclear-isotope-audit/outputs/mass_defect_two_neutron_cumulative_windows.csv)
+- [ملخص العناصر](https://github.com/19REKo91/assistant-cloud-memory/blob/research/mass-defect-cumulative-016-2026-12-04/PROJECTS/nuclear-isotope-audit/outputs/mass_defect_two_neutron_element_summary.csv)
+- [سجل الفرضية](https://github.com/19REKo91/assistant-cloud-memory/blob/research/mass-defect-cumulative-016-2026-12-04/PROJECTS/nuclear-isotope-audit/notes/MASS_DEFECT_016_CUMULATIVE_REFRAME_2026-12-04.md)
+
+---
+
+# آخر تحديث
+
 **2026-12-04 — تدقيق معنى 0.016 بوصفه عيباً كتلياً تراكمياً:** صححت الاختبار السابق الذي كان يخلط القيمة بالصندوق. أُعيد حساب تغير مكافئ عيب الكتلة بين نظائر يفصل بينها نيوترونان: 2,301 مقارنة عبر 107 عناصر، متوسط 0.01683221u ووسيط 0.01645138u. فُحصت النتيجة أيضاً من الكتل الذرية مباشرة؛ وسيط الفرق بين طريقتي حساب S₂n نحو 0.00000324MeV. التحليل العنصري المتوازن يعطي وسيط وسطاء 0.01624484u وفاصل bootstrap 95% من 0.01563739 إلى 0.01698537u. النتيجة إشارة وصفية قريبة من 0.016، وليست إثباتاً لثابت أو منشأ للقوة النووية. حدّثت برنامج إعادة الإنتاج، ولم يُشغّل بعد عبر GitHub Actions. لم تتغير ملفات main أو المراجع التاريخية.
 
 - [سجل إعادة التوجيه والنتائج](https://github.com/19REKo91/assistant-cloud-memory/blob/research/mass-defect-cumulative-016-2026-12-04/PROJECTS/nuclear-isotope-audit/notes/MASS_DEFECT_016_CUMULATIVE_REFRAME_2026-12-04.md)
