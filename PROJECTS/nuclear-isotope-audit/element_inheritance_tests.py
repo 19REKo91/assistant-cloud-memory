@@ -89,7 +89,8 @@ def run_box_loss_test():
     return f
 
 def half_life_seconds(value_text, unit_text):
-    t=str(value_text or "").strip(); u=str(unit_text or "").strip().lower()
+    t="" if pd.isna(value_text) else str(value_text).strip()
+    u="" if pd.isna(unit_text) else str(unit_text).strip().lower()
     if t.lower() in {"stbl","stable"}: return math.inf
     # Do not silently convert limits/approximations into exact half-lives.
     if not re.fullmatch(r"[-+]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[-+]?\d+)?",t,re.I):
@@ -208,7 +209,7 @@ def main():
         counts=box["mass_value_status"].fillna("UNSPECIFIED").value_counts().to_dict()
         print("BOX-ONLY RETEST")
         print(f"Elements: {len(box)}")
-        print(f"Quality counts: {counts}")
+        print(f"Mass value status counts: {counts}")
         print(f"Rows with included new loss: {int(box['new_box_loss_u'].notna().sum())}")
         print(f"Rows excluded for missing mass only: {int(box['mass_value_status'].eq('MISSING_MASS').sum())}")
         print(f"Final cumulative box loss at Og: {float(box['cumulative_box_loss_u'].iloc[-1]):.12f} u")
@@ -241,9 +242,18 @@ def main():
       "- لا يُستخدم Data_Quality لاستبعاد الكتلة؛ فقد يشير NO_DATA إلى خاصية أخرى مثل الكثافة بينما تكون M موجودة ومصدرها مسجلاً.",
       "- الثابت 0.016 u؛ n=floor(log2(M/0.016))، L=0.016×2^n، U=2L، d_box=U−M.",
       "- التراكم: R_box(Z)=R_box(Z−1)+d_box(Z).",
-      f"- مجموع الفاقد التراكمي عند Og بعد استبعاد أي صف بعلامة NO_DATA: {float(box['cumulative_box_loss_u'].iloc[-1]):.12f} u.",
+      f"- مجموع الفاقد التراكمي عند Og بعد استبعاد الصفوف التي لا تحتوي كتلة رقمية صالحة فقط: {float(box['cumulative_box_loss_u'].iloc[-1]):.12f} u.",
       f"- حالات توفر قيمة الكتلة حسب M وM_source: {box['mass_value_status'].value_counts().to_dict()}.",
-      f"- الصفوف المستبعدة من الإضافة لغياب الكتلة نفسها: {int(box['mass_value_status'].eq('MISSING_MASS').sum())}.","",
+      f"- الصفوف المستبعدة من الإضافة لغياب الكتلة نفسها: {int(box['mass_value_status'].eq('MISSING_MASS').sum())}.",
+    rn_row = box[box["Z"] == 86]
+    if not rn_row.empty:
+        rr = rn_row.iloc[0]
+        report.append(
+            f"- Rn: M={float(rr['M']):g} u ومصدرها {rr['M_source']}؛ "
+            f"وعلم السجل العام Data_Quality={rr['Data_Quality']} لا يلغي توفر الكتلة؛ "
+            f"أُدرجت مساهمته {float(rr['new_box_loss_u']):.6f} u."
+        )
+    report.append("")
       "## عيب الكتلة النووي — جميع النظائر",
       f"- عدد سجلات النظائر المطابقة: {len(isotopes)}؛ عدد العناصر الممثلة: {isotopes['Z'].nunique()}.",
       "- عيب كل نظير محفوظ منفرداً؛ لا تُجمع نظائر العنصر الواحد في قيمة واحدة.",
