@@ -236,8 +236,17 @@ def main():
     matched_wide = pair_comparisons.pivot(
         index=["Z_from", "N_from"], columns="Pair_type", values="Delta_D_u"
     ).dropna(subset=["nn", "pp", "pn"]).reset_index()
+    matched_wide["pn_minus_nn_u"] = matched_wide["pn"] - matched_wide["nn"]
+    matched_wide["pp_minus_nn_u"] = matched_wide["pp"] - matched_wide["nn"]
+    matched_wide["pn_minus_pp_u"] = matched_wide["pn"] - matched_wide["pp"]
     matched_wide.to_csv(
         OUT / "mass_defect_matched_pair_comparisons.csv",
+        index=False, na_rep="NA", encoding="utf-8-sig"
+    )
+    matched_wide[[
+        "Z_from", "N_from", "pn_minus_nn_u", "pp_minus_nn_u", "pn_minus_pp_u"
+    ]].to_csv(
+        OUT / "mass_defect_matched_pair_differences.csv",
         index=False, na_rep="NA", encoding="utf-8-sig"
     )
 
@@ -268,6 +277,26 @@ def main():
         pair_type: stats(matched_wide[pair_type])
         for pair_type in ("nn", "pp", "pn")
     }
+    paired_difference_stats = {}
+    paired_rng = np.random.default_rng(160017)
+    for label, column in (
+        ("pn_minus_nn", "pn_minus_nn_u"),
+        ("pp_minus_nn", "pp_minus_nn_u"),
+        ("pn_minus_pp", "pn_minus_pp_u"),
+    ):
+        values = matched_wide[column].to_numpy(float)
+        boot_medians = np.empty(5000, dtype=float)
+        for b in range(len(boot_medians)):
+            sample = paired_rng.choice(values, size=len(values), replace=True)
+            boot_medians[b] = np.median(sample)
+        low, high = np.quantile(boot_medians, [0.025, 0.975])
+        paired_difference_stats[label] = {
+            "median": float(np.median(values)),
+            "ci_low": float(low),
+            "ci_high": float(high),
+            "negative": int(np.sum(values < 0)),
+            "positive": int(np.sum(values > 0)),
+        }
 
     # Element-balanced analysis: each Z contributes one median, preventing
     # isotope-rich elements from dominating the summary.
@@ -367,6 +396,25 @@ def main():
     lines += [
         "- هذه مقارنة أقوى من التجميع العام لأنها تستخدم نقطة البداية نفسها لكل أنواع الإضافة؛ لكنها لا تلغي اختلاف البنية النووية للنوى النهائية أو أثر التنافر الكولومي.",
         "",
+        "## الفروق المزدوجة على النوى الابتدائية نفسها",
+        "| الفرق | وسيط الفرق | فاصل bootstrap 95% | عدد الحالات السالبة/الموجبة |",
+        "|---|---:|---:|---:|",
+    ]
+    for label, description in (
+        ("pn_minus_nn", "pn − nn"),
+        ("pp_minus_nn", "pp − nn"),
+        ("pn_minus_pp", "pn − pp"),
+    ):
+        st = paired_difference_stats[label]
+        lines.append(
+            f"| {description} | {st['median']:.8f}u | "
+            f"[{st['ci_low']:.8f}, {st['ci_high']:.8f}]u | "
+            f"{st['negative']:,} / {st['positive']:,} |"
+        )
+    lines += [
+        "- فواصل bootstrap تعيد سحب نوى البداية المشتركة كوحدات. تبقى بعض التبعية ممكنة لأن نظائر متجاورة قد تشترك في كتل طرفية.",
+        "- الانخفاض المزدوج لفرق pp−nn يدعم وجود فرق بنيوي/كولومي بين المسارين، لكنه لا يثبت أن التنافر الكولومي وحده سبب الفرق.",
+        "",
         "## اختبار يمنع هيمنة العناصر كثيرة النظائر",
         f"- عدد العناصر ذات المقارنات: {len(elements)}.",
         f"- وسيط وسطاء العناصر: {element_empirical_median:.8f}u.",
@@ -415,6 +463,7 @@ def main():
         "- mass_defect_two_neutron_element_summary.csv",
         "- mass_defect_nucleon_pair_comparisons.csv",
         "- mass_defect_matched_pair_comparisons.csv",
+        "- mass_defect_matched_pair_differences.csv",
         "- report_ar_mass_defect_016_cumulative.md",
     ]
     (OUT / "report_ar_mass_defect_016_cumulative.md").write_text(
