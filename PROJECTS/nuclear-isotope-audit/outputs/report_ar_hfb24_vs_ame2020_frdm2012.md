@@ -65,3 +65,9 @@ HFB-24 (BSk24) نموذج Hartree–Fock–Bogoliubov مجهري يعتمد قو
 - FRDM2012 table: https://github.com/unixtime/nucmass/blob/main/data/frdm2012_masses.csv
 - FRDM2012 original reference: P. Möller et al., Atomic Data and Nuclear Data Tables 109–110 (2016).
 - برنامج إعادة الإنتاج: `mass_defect_016_hfb24_comparison.py`.
+
+## تحقق داخلي من صيغة HFB-24
+
+فُحصت صيغة استخراج S₂n من فروق Mcal بمقارنتها مع مجموع طاقتي الفصل الأحادي المنشورتين في جدول HFB-24:
+`S2n(Z,N→N+2) = Sn(Z,N+1) + Sn(Z,N+2)`.
+على 8,081 زوجاً صالحاً في جدول HFB-24، كان وسيط الفرق المطلق **0.00264 MeV**، والمئين 95 **0.01264 MeV**، والحد الأقصى **0.01736 MeV**. هذا متسق مع دقة عرض الجدول المنشور إلى منزلتين عشريتين، ويدعم صحة قراءة عمود Mcal والتحويل المستخدم. لم يُستخدم هذا الفحص لتعديل النتائج السابقة.
