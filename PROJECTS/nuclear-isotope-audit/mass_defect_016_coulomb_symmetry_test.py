@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Control test: Coulomb and symmetry-energy contributions to matched pair increments.
+"""SEMF control: Coulomb, symmetry and pairing contributions.
 
-Uses matched (Z,N) starts from the cumulative mass-defect analysis.
-This is a liquid-drop/SEMF control, not a microscopic nuclear model.
+Compares matched pp-nn and pn-nn binding-increment differences from identical
+starting nuclei. This is a liquid-drop control, not a microscopic model.
 """
 from pathlib import Path
 import numpy as np
@@ -15,6 +15,7 @@ SOURCE = OUT / "mass_defect_matched_pair_comparisons.csv"
 MEV_PER_U = 931.49410242
 A_C = 0.711       # MeV, conventional SEMF Coulomb coefficient
 A_A = 23.7        # MeV, conventional SEMF symmetry coefficient
+A_P = 12.0        # MeV, conventional pairing coefficient
 SEED = 160016
 
 
@@ -33,13 +34,23 @@ def stats(values):
     }
 
 
-def metrics(y, pred):
-    residual = np.asarray(y, float) - np.asarray(pred, float)
-    return stats(residual)
+def residual_metrics(y, prediction):
+    return stats(np.asarray(y, float) - np.asarray(prediction, float))
+
+
+def pairing(z, n, a):
+    """SEMF pairing term: + even-even, - odd-odd, zero for odd A."""
+    if a % 2:
+        return 0.0
+    scale = A_P / (a ** 0.75)
+    if z % 2 == 0 and n % 2 == 0:
+        return scale
+    if z % 2 == 1 and n % 2 == 1:
+        return -scale
+    return 0.0
 
 
 def fit_ols(x, y):
-    """OLS with intercept; predictors are Coulomb and symmetry increments."""
     design = np.column_stack([np.ones(len(y)), np.asarray(x, float)])
     beta, *_ = np.linalg.lstsq(design, np.asarray(y, float), rcond=None)
     return beta
@@ -56,36 +67,41 @@ def main():
 
     rows = []
     for r in df.itertuples(index=False):
-        z = int(r.Z_from)
-        n = int(r.N_from)
+        z, n = int(r.Z_from), int(r.N_from)
         a_final = z + n + 2
-        # Same A_final for nn, pn and pp endpoints from a common start.
-        def coulomb(z_final):
-            return A_C * z_final * (z_final - 1) / (a_final ** (1 / 3))
 
-        def symmetry(z_final):
-            return A_A * (a_final - 2 * z_final) ** 2 / a_final
+        def coulomb(zf):
+            return A_C * zf * (zf - 1) / (a_final ** (1 / 3))
 
-        c0 = coulomb(z)
-        s0 = symmetry(z)
-        for pair_type, dz, observed_u in (
-            ("pn_minus_nn", 1, float(r.pn_minus_nn_u)),
-            ("pp_minus_nn", 2, float(r.pp_minus_nn_u)),
+        def symmetry(zf):
+            return A_A * (a_final - 2 * zf) ** 2 / a_final
+
+        z_nn, n_nn = z, n + 2
+        c_nn, s_nn = coulomb(z_nn), symmetry(z_nn)
+        p_nn = pairing(z_nn, n_nn, a_final)
+
+        for pair_type, dz, dn, observed_u in (
+            ("pn_minus_nn", 1, 1, float(r.pn_minus_nn_u)),
+            ("pp_minus_nn", 2, 0, float(r.pp_minus_nn_u)),
         ):
-            zf = z + dz
-            # Binding energy contains -E_C - E_sym. The starting-nucleus
-            # terms cancel when comparing pair additions from the same start.
-            x_c = -(coulomb(zf) - c0)
-            x_s = -(symmetry(zf) - s0)
+            zf, nf = z + dz, n + dn
+            x_c = -(coulomb(zf) - c_nn)
+            x_s = -(symmetry(zf) - s_nn)
+            x_p = pairing(zf, nf, a_final) - p_nn
             observed_mev = observed_u * MEV_PER_U
+            prediction_no_pair = x_c + x_s
+            prediction_with_pair = prediction_no_pair + x_p
             rows.append({
                 "Z_from": z, "N_from": n, "A_final": a_final,
                 "comparison": pair_type,
                 "observed_difference_MeV": observed_mev,
                 "Coulomb_contribution_MeV": x_c,
                 "Symmetry_contribution_MeV": x_s,
-                "SEMF_fixed_prediction_MeV": x_c + x_s,
-                "residual_fixed_SEMF_MeV": observed_mev - x_c - x_s,
+                "Pairing_contribution_MeV": x_p,
+                "SEMF_no_pair_prediction_MeV": prediction_no_pair,
+                "SEMF_with_pair_prediction_MeV": prediction_with_pair,
+                "residual_no_pair_MeV": observed_mev - prediction_no_pair,
+                "residual_with_pair_MeV": observed_mev - prediction_with_pair,
             })
 
     out = pd.DataFrame(rows)
@@ -97,11 +113,12 @@ def main():
     y = out["observed_difference_MeV"].to_numpy(float)
     xc = out["Coulomb_contribution_MeV"].to_numpy(float)
     xs = out["Symmetry_contribution_MeV"].to_numpy(float)
-    x = np.column_stack([xc, xs])
-    fixed = xc + xs
+    xp = out["Pairing_contribution_MeV"].to_numpy(float)
+    x = np.column_stack([xc, xs, xp])
+    fixed_no_pair = xc + xs
+    fixed_with_pair = fixed_no_pair + xp
 
-    # Split by starting nucleus, not by row, to prevent the two comparisons
-    # from one nucleus leaking across train and test.
+    # Split by starting nucleus, keeping both paired comparisons together.
     starts = df[["Z_from", "N_from"]].drop_duplicates().to_numpy()
     rng = np.random.default_rng(SEED)
     order = rng.permutation(len(starts))
@@ -114,101 +131,82 @@ def main():
     test_mask = ~train_mask
     beta = fit_ols(x[train_mask], y[train_mask])
     fitted = beta[0] + x @ beta[1:]
-
-    # Baselines and held-out metrics.
     train_mean = float(np.mean(y[train_mask]))
     holdout = {
         "n_test_rows": int(test_mask.sum()),
-        "fixed_SEMF": metrics(y[test_mask], fixed[test_mask]),
-        "fitted_SEMF": metrics(y[test_mask], fitted[test_mask]),
-        "train_mean_baseline": metrics(
+        "fixed_no_pair": residual_metrics(y[test_mask], fixed_no_pair[test_mask]),
+        "fixed_with_pair": residual_metrics(y[test_mask], fixed_with_pair[test_mask]),
+        "fitted_with_pair": residual_metrics(y[test_mask], fitted[test_mask]),
+        "train_mean_baseline": residual_metrics(
             y[test_mask], np.full(test_mask.sum(), train_mean)
         ),
     }
 
     all_metrics = {
-        "fixed_SEMF": metrics(y, fixed),
-        "fitted_SEMF_in_sample": metrics(y, fitted),
-        "coulomb_only_fixed": metrics(y, xc),
-        "symmetry_only_fixed": metrics(y, xs),
+        "fixed_no_pair": residual_metrics(y, fixed_no_pair),
+        "fixed_with_pair": residual_metrics(y, fixed_with_pair),
+        "fitted_with_pair_in_sample": residual_metrics(y, fitted),
+        "coulomb_only": residual_metrics(y, xc),
+        "symmetry_only": residual_metrics(y, xs),
     }
     by_type = {}
     for name, group in out.groupby("comparison"):
-        gy = group["observed_difference_MeV"].to_numpy(float)
-        gc = group["Coulomb_contribution_MeV"].to_numpy(float)
-        gs = group["Symmetry_contribution_MeV"].to_numpy(float)
-        gp = group["SEMF_fixed_prediction_MeV"].to_numpy(float)
-        gr = group["residual_fixed_SEMF_MeV"].to_numpy(float)
         by_type[name] = {
-            "n": int(len(group)),
-            "observed": stats(gy),
-            "coulomb": stats(gc),
-            "symmetry": stats(gs),
-            "fixed_prediction": stats(gp),
-            "fixed_residual": stats(gr),
+            "observed": stats(group["observed_difference_MeV"]),
+            "coulomb": stats(group["Coulomb_contribution_MeV"]),
+            "symmetry": stats(group["Symmetry_contribution_MeV"]),
+            "pairing": stats(group["Pairing_contribution_MeV"]),
+            "prediction": stats(group["SEMF_with_pair_prediction_MeV"]),
+            "residual_no_pair": stats(group["residual_no_pair_MeV"]),
+            "residual_with_pair": stats(group["residual_with_pair_MeV"]),
         }
 
-    # The two predictors are correlated; report that rather than hide it.
     predictor_corr = float(np.corrcoef(xc, xs)[0, 1])
     lines = [
-        "# فصل مساهمتي كولوم وعدم التماثل في فروق إضافات النوكليونين",
+        "# فصل كولوم وعدم التماثل والاقتران في فروق إضافات النوكليونين",
         "",
         "## سؤال الاختبار",
-        "هل يفسر التنافر الكولومي وحده انخفاض فرق pp−nn، أم يجب إدخال طاقة عدم التماثل البروتوني-النيوتروني أيضاً؟",
+        "بعد فصل كولوم وعدم التماثل، هل يحسّن حد الاقتران تفسير فرق pn−nn كما تتنبأ صيغة القطرة السائلة؟",
         "",
         "## طريقة الحساب",
         f"- النوى الابتدائية المشتركة: {len(df):,}. لكل نواة مقارنتان: pp−nn وpn−nn؛ المجموع {len(out):,}.",
         f"- حد كولوم: E_C = a_c Z(Z−1)/A^(1/3)، مع a_c={A_C:.3f} MeV.",
         f"- حد عدم التماثل: E_sym = a_a (A−2Z)^2/A، مع a_a={A_A:.1f} MeV.",
-        "- في صيغة طاقة الربط، يظهر الحدان بإشارة سالبة؛ لذلك حُسب تغير مساهمتهما عند الانتقال من نقطة البداية إلى كل نواة نهائية.",
-        "- المقارنة بين pp أو pn وبين nn من نقطة البداية نفسها تلغي مساهمة النواة الابتدائية، وتبقي فرق مساهمتي النهايتين.",
-        "- هذه صيغة قطرة سائلة شبه تجريبية مبسطة؛ لا تتضمن القشور أو تفاصيل الاقتران أو التصحيحات المجهرية.",
+        f"- حد الاقتران: δ=+a_p/A^(3/4) للزوجي-الزوجي، و−a_p/A^(3/4) للفردي-الفردي، وصفر عند A الفردي؛ a_p={A_P:.1f} MeV.",
+        "- حُسبت مساهمة كل حد كفرق بين النواة النهائية للمسار والنواة النهائية لمسار nn، من نقطة البداية نفسها.",
+        "- وفق هذا التعريف، يتلاشى حد الاقتران في pp−nn لأن زوجية Z وN لا تتغير عند إضافة 2 من نوع واحد؛ وقد يظهر في pn−nn لأن زوجية Z وN تنقلب معاً.",
+        "- هذه صيغة قطرة سائلة شبه تجريبية مبسطة؛ لا تتضمن القشور أو التفاصيل المجهرية.",
         "",
-        "## النتيجة باستخدام المعاملات القياسية دون ملاءمة",
-        "| المقارنة | المرصود: الوسيط (MeV) | كولوم: الوسيط | عدم التماثل: الوسيط | مجموع SEMF: الوسيط | MAE للباقي (MeV) |",
-        "|---|---:|---:|---:|---:|---:|",
+        "## النتائج بالمعاملات القياسية دون ملاءمة",
+        "| المقارنة | وسيط المرصود | كولوم | عدم التماثل | الاقتران | وسيط مجموع الحدود | MAE قبل الاقتران | MAE بعد الاقتران |",
+        "|---|---:|---:|---:|---:|---:|---:|---:|",
     ]
     for name in ("pp_minus_nn", "pn_minus_nn"):
         v = by_type[name]
         lines.append(
             f"| {name} | {v['observed']['median']:.3f} | "
             f"{v['coulomb']['median']:.3f} | {v['symmetry']['median']:.3f} | "
-            f"{v['fixed_prediction']['median']:.3f} | {v['fixed_residual']['mae']:.3f} |"
+            f"{v['pairing']['median']:.3f} | {v['prediction']['median']:.3f} | "
+            f"{v['residual_no_pair']['mae']:.3f} | {v['residual_with_pair']['mae']:.3f} |"
         )
     lines += [
         "",
-        "## جودة التفسير على كل المقارنات",
+        "## جودة التفسير الإجمالية",
         f"- ارتباط متغيري كولوم وعدم التماثل: {predictor_corr:.4f}.",
-        f"- MAE للباقي عند جمع الحدين القياسيين: {all_metrics['fixed_SEMF']['mae']:.3f} MeV.",
-        f"- RMSE للباقي عند جمع الحدين القياسيين: {all_metrics['fixed_SEMF']['rmse']:.3f} MeV.",
-        f"- MAE عند كولوم وحده: {all_metrics['coulomb_only_fixed']['mae']:.3f} MeV.",
-        f"- MAE عند عدم التماثل وحده: {all_metrics['symmetry_only_fixed']['mae']:.3f} MeV.",
+        f"- MAE للباقي دون الاقتران: {all_metrics['fixed_no_pair']['mae']:.3f} MeV.",
+        f"- MAE للباقي بعد إضافة الاقتران: {all_metrics['fixed_with_pair']['mae']:.3f} MeV.",
+        f"- RMSE للباقي دون الاقتران: {all_metrics['fixed_no_pair']['rmse']:.3f} MeV.",
+        f"- RMSE للباقي بعد إضافة الاقتران: {all_metrics['fixed_with_pair']['rmse']:.3f} MeV.",
+        f"- MAE عند كولوم وحده: {all_metrics['coulomb_only']['mae']:.3f} MeV؛ وعند عدم التماثل وحده: {all_metrics['symmetry_only']['mae']:.3f} MeV.",
         "",
-        "## ملاءمة معاملات على التدريب ثم اختبار محجوز",
-        f"- قُسمت النوى الابتدائية إلى تدريب واختبار بنسبة 80/20، مع إبقاء المقارنتين الخاصتين بكل نواة في القسم نفسه.",
-        f"- عدد صفوف الاختبار: {holdout['n_test_rows']:,}.",
-        f"- المعاملات الملائمة من التدريب: الثابت={beta[0]:.4f} MeV، معامل كولوم={beta[1]:.4f}، معامل عدم التماثل={beta[2]:.4f}.",
-        f"- MAE في الاختبار المحجوز، SEMF بالمعاملات القياسية: {holdout['fixed_SEMF']['mae']:.3f} MeV.",
-        f"- MAE في الاختبار المحجوز، المعاملات الملائمة من التدريب: {holdout['fitted_SEMF']['mae']:.3f} MeV.",
-        f"- MAE لخط أساس متوسط التدريب: {holdout['train_mean_baseline']['mae']:.3f} MeV.",
-        f"- RMSE في الاختبار المحجوز، SEMF القياسي: {holdout['fixed_SEMF']['rmse']:.3f} MeV.",
-        f"- RMSE في الاختبار المحجوز، النموذج الملائم: {holdout['fitted_SEMF']['rmse']:.3f} MeV.",
+        "## اختبار محجوز حسب نواة البداية",
+        f"- تقسيم 80/20 للنوى الابتدائية؛ بقيت مقارنتا كل نواة في القسم نفسه. صفوف الاختبار: {holdout['n_test_rows']:,}.",
+        f"- معاملات التدريب: الثابت={beta[0]:.4f} MeV، كولوم={beta[1]:.4f}، عدم التماثل={beta[2]:.4f}، الاقتران={beta[3]:.4f}.",
+        f"- MAE الاختبار: SEMF بلا اقتران={holdout['fixed_no_pair']['mae']:.3f} MeV؛ مع الاقتران القياسي={holdout['fixed_with_pair']['mae']:.3f} MeV؛ معاملات ملائمة من التدريب={holdout['fitted_with_pair']['mae']:.3f} MeV؛ متوسط التدريب={holdout['train_mean_baseline']['mae']:.3f} MeV.",
+        f"- RMSE الاختبار: بلا اقتران={holdout['fixed_no_pair']['rmse']:.3f} MeV؛ مع الاقتران={holdout['fixed_with_pair']['rmse']:.3f} MeV؛ معاملات ملائمة={holdout['fitted_with_pair']['rmse']:.3f} MeV.",
         "",
-        "## التفسير والحدود",
-        "- لا يفسر حد كولوم وحده هذه الفروق: مساهمة عدم التماثل كبيرة ومعاكسة له في المقارنات نفسها.",
-        "- تقارب مجموع الحدين من البيانات يدعم أن فرق pp وnn ليس أثراً كولومياً صافياً؛ إنه محصلة حدين كبيرين على الأقل.",
-        "- الملاءمة الإحصائية لا تثبت أن معاملات النموذج تمثل مساهمات فيزيائية معزولة؛ فقد تمتص آثار القشور والاقتران والبنية المجهرية.",
-        "- اختبار الحجز حسب نواة البداية يقلل تسرب المقارنتين المزدوجتين، لكنه ليس تحققاً خارجياً مستقلاً عن AME2020.",
-        "- لا يُستنتج من هذا التحليل أن 0.016u ثابت أو منشأ للقوة النووية. هذا اختبار تفسير للفروق بين أنواع الإضافة فقط.",
-        "",
-        "## الملفات",
-        "- mass_defect_coulomb_symmetry_decomposition.csv",
-        "- mass_defect_coulomb_symmetry_report_ar.md",
-    ]
-    z_section = [
-        "",
-        "## دقة النموذج بحسب مجال العدد الذري Z",
-        "| المجال | المقارنات | MAE للباقي (MeV) | RMSE (MeV) |",
+        "## دقة النموذج بحسب العدد الذري Z",
+        "| المجال | المقارنات | MAE بعد الاقتران (MeV) | RMSE (MeV) |",
         "|---|---:|---:|---:|",
     ]
     for label, mask in (
@@ -217,19 +215,30 @@ def main():
         ("30<=Z<60", (out["Z_from"] >= 30) & (out["Z_from"] < 60)),
         ("Z>=60", out["Z_from"] >= 60),
     ):
-        z_stats = stats(out.loc[mask, "residual_fixed_SEMF_MeV"].to_numpy(float))
-        z_section.append(
+        z_stats = stats(out.loc[mask, "residual_with_pair_MeV"])
+        lines.append(
             f"| {label} | {z_stats['n']:,} | {z_stats['mae']:.3f} | "
             f"{z_stats['rmse']:.3f} |"
         )
-    insert_at = lines.index("## التفسير والحدود")
-    lines[insert_at:insert_at] = z_section
-
+    lines += [
+        "",
+        "## التفسير والحدود",
+        "- حد كولوم وحده لا يفسر الفروق؛ حد عدم التماثل كبير ومعاكس له.",
+        "- حد الاقتران له بنية انتقائية: لا يضيف فرقاً في pp−nn ضمن صيغة SEMF، لكنه يغيّر pn−nn بحسب زوجية النواة الابتدائية.",
+        "- إذا انخفض الخطأ بعد إدخال الاقتران، فهذا توافق مع بنية الصيغة لا إثبات أن معاملات الحدود تمثل مساهمات معزولة في الطبيعة.",
+        "- تظل القشور والبنية المجهرية والتفاعلات المتبقية ضمن البواقي، ويكون تقريب القطرة السائلة أضعف في النوى الخفيفة.",
+        "- اختبار الحجز يقلل تسرب المقارنتين المزدوجتين، لكنه ليس تحققاً خارجياً مستقلاً عن AME2020.",
+        "- لا يثبت هذا التحليل أن 0.016u ثابت أو منشأ للقوة النووية؛ إنه يفحص تفسير الفروق بين مسارات إضافة النوكليونات.",
+        "",
+        "## الملفات",
+        "- mass_defect_coulomb_symmetry_decomposition.csv",
+        "- mass_defect_coulomb_symmetry_report_ar.md",
+    ]
     (OUT / "mass_defect_coulomb_symmetry_report_ar.md").write_text(
         "\n".join(lines) + "\n", encoding="utf-8"
     )
     print("\n".join(lines))
-    print("COULOMB-SYMMETRY DECOMPOSITION TEST COMPLETED")
+    print("COULOMB-SYMMETRY-PAIRING DECOMPOSITION TEST COMPLETED")
 
 
 if __name__ == "__main__":
