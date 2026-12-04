@@ -1,5 +1,16 @@
 # آخر تحديث
 
+**2026-12-04 — إعادة إنتاج اختبار HFB-24 آلياً بنجاح:** اكتمل GitHub Actions #2 بنجاح بعد تنزيل جدول HFB-24 (8,392 نواة) وجدول FRDM2012 وتشغيل برنامج المقارنة على 2,223 زوجاً مشتركاً. أكد التشغيل أن وسيط AME2020=0.01650232u، وFRDM2012=0.01649247u، وHFB-24=0.01650320u. فاصل bootstrap 95% لوسيط فرق HFB-24−AME2020 هو [−0.00000826، +0.00002718]u ويشمل الصفر؛ أي لا يظهر انحياز وسيط مختلف إحصائياً في هذا الفحص. رُفع CSV كأثر تشغيل. بقي main دون تغيير.
+
+- [تشغيل HFB-24 الآلي #2 — ناجح](https://github.com/19REKo91/assistant-cloud-memory/actions/runs/47341029434)
+- [تقرير HFB-24/FRDM2012/AME2020](https://github.com/19REKo91/assistant-cloud-memory/blob/research/mass-defect-cumulative-016-2026-12-04/PROJECTS/nuclear-isotope-audit/outputs/report_ar_hfb24_vs_ame2020_frdm2012.md)
+- [برنامج إعادة الإنتاج](https://github.com/19REKo91/assistant-cloud-memory/blob/research/mass-defect-cumulative-016-2026-12-04/PROJECTS/nuclear-isotope-audit/mass_defect_016_hfb24_comparison.py)
+- [سير العمل الآلي](https://github.com/19REKo91/assistant-cloud-memory/blob/research/mass-defect-cumulative-016-2026-12-04/.github/workflows/hfb24-mass-defect-validation.yml)
+
+---
+
+# آخر تحديث
+
 **2026-12-04 — اختبار HFB-24 المجهري مقابل AME2020 وFRDM2012:** أُنجزت مقارنة على 2,223 زوجاً مشتركاً (Z,N)→(Z,N+2) ذي كتل AME2020 مقاسة. وسيط تغير العيب ΔD كان 0.01650232u في AME2020، و0.01649247u في FRDM2012، و0.01650320u في HFB-24. ارتباط HFB-24 مع AME2020 بلغ 0.996241، وMAE فرق النموذج عن AME بلغ 0.00030767u. النتيجة تعزز 0.016u بوصفه مقياساً مركزياً تقريبياً في هذه العينة، لكنها لا تثبته ثابتاً كونياً؛ إذ بقي تغير واضح بحسب N، وانخفض الوسيط في N≥126 إلى نحو 0.0127–0.0128u. HFB-24 نموذج Hartree–Fock–Bogoliubov مجهري مع اقتران، لكنه مُلائم إلى AME2012، لذلك لا تُعد المقارنة مستقلة تماماً عن البيانات التجريبية. أُضيفت تقارير وبرامج إعادة الإنتاج على الفرع البحثي. لم يتغير main ولم يُدمج الفرع.
 
 - [تقرير HFB-24 / FRDM2012 / AME2020](https://github.com/19REKo91/assistant-cloud-memory/blob/research/mass-defect-cumulative-016-2026-12-04/PROJECTS/nuclear-isotope-audit/outputs/report_ar_hfb24_vs_ame2020_frdm2012.md)
