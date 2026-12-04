@@ -166,10 +166,73 @@ def main():
     if pairs.empty:
         raise RuntimeError("No valid (Z,N) to (Z,N+2) isotope pairs.")
 
+    # Extend beyond nn pairs. All three comparisons add two nucleons:
+    # nn: (Z,N)->(Z,N+2); pp: (Z,N)->(Z+2,N); pn: (Z,N)->(Z+1,N+1).
+    # Their binding-defect differences include the actual nuclear structure
+    # and Coulomb contribution; they are not assumed to be identical.
+    by_zn = {
+        (int(row.Z), int(row.N)): row
+        for row in clean.itertuples(index=False)
+    }
+    pair_rows = []
+    for source in clean.itertuples(index=False):
+        z0, n0 = int(source.Z), int(source.N)
+        for pair_type, z1, n1 in (
+            ("nn", z0, n0 + 2),
+            ("pp", z0 + 2, n0),
+            ("pn", z0 + 1, n0 + 1),
+        ):
+            target = by_zn.get((z1, n1))
+            if target is None:
+                continue
+            delta_d = (
+                float(target.AME_mass_defect_u_from_binding)
+                - float(source.AME_mass_defect_u_from_binding)
+            )
+            item = {
+                "Pair_type": pair_type,
+                "Z_from": z0, "N_from": n0,
+                "Z_to": z1, "N_to": n1,
+                "Symbol_from": str(source.Symbol),
+                "Symbol_to": str(target.Symbol),
+                "Delta_D_u": delta_d,
+                "Binding_increment_MeV": delta_d * MEV_PER_U,
+                "Positive_binding_increment": bool(delta_d > 0),
+                "S2n_from_atomic_masses_MeV": np.nan,
+                "Mass_vs_binding_difference_MeV": np.nan,
+                "Approx_mass_uncertainty_MeV": np.nan,
+            }
+            if pair_type == "nn":
+                m0 = float(source.AME_atomic_mass_u)
+                m2 = float(target.AME_atomic_mass_u)
+                s2n_mass = (
+                    m0 + 2.0 * NEUTRON_MASS_U - m2
+                ) * MEV_PER_U
+                u0 = float(source.AME_atomic_mass_unc_micro_u)
+                u2 = float(target.AME_atomic_mass_unc_micro_u)
+                sigma_mev = (
+                    np.hypot(u0, u2) * 1e-6 * MEV_PER_U
+                    if np.isfinite(u0) and np.isfinite(u2)
+                    else np.nan
+                )
+                item["S2n_from_atomic_masses_MeV"] = s2n_mass
+                item["Mass_vs_binding_difference_MeV"] = (
+                    s2n_mass - delta_d * MEV_PER_U
+                )
+                item["Approx_mass_uncertainty_MeV"] = sigma_mev
+            pair_rows.append(item)
+    pair_comparisons = pd.DataFrame(pair_rows)
+    if pair_comparisons.empty:
+        raise RuntimeError("No valid nn/pp/pn two-nucleon pair comparisons.")
+
     pairs.to_csv(OUT / "mass_defect_two_neutron_cumulative_windows.csv",
                  index=False, na_rep="NA", encoding="utf-8-sig")
     elements.to_csv(OUT / "mass_defect_two_neutron_element_summary.csv",
                     index=False, na_rep="NA", encoding="utf-8-sig")
+    pair_comparisons.to_csv(
+        OUT / "mass_defect_nucleon_pair_comparisons.csv",
+        index=False, na_rep="NA", encoding="utf-8-sig"
+    )
 
     all_stats = stats(pairs["Delta_D2_u"])
     even_stats = stats(pairs.loc[pairs["N_start_parity"] == "even", "Delta_D2_u"])
@@ -180,6 +243,19 @@ def main():
     region_stats = {
         name: stats(pairs.loc[pairs["N_region"] == name, "Delta_D2_u"])
         for name in ("N<20", "20<=N<50", "50<=N<82", "82<=N<126", "N>=126")
+    }
+    pair_type_stats = {
+        pair_type: stats(pair_comparisons.loc[
+            pair_comparisons["Pair_type"] == pair_type, "Delta_D_u"
+        ])
+        for pair_type in ("nn", "pp", "pn")
+    }
+    pair_positive = {
+        pair_type: int(pair_comparisons.loc[
+            pair_comparisons["Pair_type"] == pair_type,
+            "Positive_binding_increment"
+        ].sum())
+        for pair_type in ("nn", "pp", "pn")
     }
 
     # Element-balanced analysis: each Z contributes one median, preventing
@@ -241,6 +317,26 @@ def main():
         )
     lines += [
         "",
+        "## مقارنة ثلاثة أنواع من إضافة نوكليونين",
+        "| الإضافة | المقارنات | الوسيط | المتوسط | MAE إلى 0.008u | MAE إلى 0.012u | MAE إلى 0.016u | الزيادات الموجبة |",
+        "|---|---:|---:|---:|---:|---:|---:|---:|",
+    ]
+    for pair_type, label in (
+        ("nn", "نيوترونان nn"),
+        ("pp", "بروتونان pp"),
+        ("pn", "بروتون + نيوترون pn"),
+    ):
+        st = pair_type_stats[pair_type]
+        lines.append(
+            f"| {label} | {st['n']:,} | {st['median_u']:.8f}u | "
+            f"{st['mean_u']:.8f}u | {st['mae_to_0.008_u']:.8f}u | "
+            f"{st['mae_to_0.012_u']:.8f}u | {st['mae_to_0.016_u']:.8f}u | "
+            f"{pair_positive[pair_type]:,} |"
+        )
+    lines += [
+        "- هذه فروق في مكافئ طاقة الربط عند إضافة زوج نوكليونات إلى نواة مرجعية؛ الاختلاف بين nn وpp وpn يشمل أثر البنية النووية والتنافر الكولومي.",
+        "- لا تعني مقارنة الوسيط أن كل زوج يضيف مقداراً ثابتاً، ولا أن كل نوع من الإضافة قابل للاستبدال بالآخر.",
+        "",
         "## اختبار يمنع هيمنة العناصر كثيرة النظائر",
         f"- عدد العناصر ذات المقارنات: {len(elements)}.",
         f"- وسيط وسطاء العناصر: {element_empirical_median:.8f}u.",
@@ -287,6 +383,7 @@ def main():
         "## الملفات الناتجة",
         "- mass_defect_two_neutron_cumulative_windows.csv",
         "- mass_defect_two_neutron_element_summary.csv",
+        "- mass_defect_nucleon_pair_comparisons.csv",
         "- report_ar_mass_defect_016_cumulative.md",
     ]
     (OUT / "report_ar_mass_defect_016_cumulative.md").write_text(
