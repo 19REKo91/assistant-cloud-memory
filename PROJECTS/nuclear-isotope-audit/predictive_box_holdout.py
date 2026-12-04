@@ -220,8 +220,8 @@ def main():
         ("raw_plus_box_b_0p016", "raw_box", 0.016),
         ("raw_plus_box_b_0p012", "raw_box", 0.012),
         ("raw_plus_box_b_0p020", "raw_box", 0.020),
-        ("raw_plus_equal_width_8_bins", "raw_equal", None),
-        ("raw_plus_quantile_8_bins", "raw_quantile", None),
+        ("raw_plus_equal_width_matched_bins", "raw_equal", None),
+        ("raw_plus_quantile_matched_bins", "raw_quantile", None),
     ]
 
     score_rows = []
