@@ -38,8 +38,8 @@ jobs:
         working-directory: PROJECTS/nuclear-isotope-audit
         run: |
           python mass_defect_016_hfb24_comparison.py \
-            --hfb24 ../../../data/hfb24-dat.txt \
-            --frdm ../../../data/frdm2012_masses.csv \
+            --hfb24 ../../data/hfb24-dat.txt \
+            --frdm ../../data/frdm2012_masses.csv \
             --out outputs/hfb24_frdm2012_vs_ame2020.csv
 
       - name: Archive reproducible comparison artifact
