@@ -1,0 +1,52 @@
+name: HFB-24 and FRDM2012 Mass-Defect Comparison
+
+on:
+  push:
+    branches:
+      - research/mass-defect-cumulative-016-2026-12-04
+    paths:
+      - ".github/workflows/hfb24-mass-defect-validation.yml"
+      - "PROJECTS/nuclear-isotope-audit/mass_defect_016_hfb24_comparison.py"
+      - "PROJECTS/nuclear-isotope-audit/outputs/ame2020_parsed.csv"
+
+permissions:
+  contents: read
+
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout research branch
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install analysis dependencies
+        run: python -m pip install --upgrade pandas numpy
+
+      - name: Download HFB-24 and FRDM2012 public tables
+        run: |
+          mkdir -p data
+          curl -fL "https://www.astro.ulb.ac.be/bruslib/nucdata/hfb24-dat" -o data/hfb24-dat.txt
+          curl -fL "https://raw.githubusercontent.com/unixtime/nucmass/main/data/frdm2012_masses.csv" -o data/frdm2012_masses.csv
+
+      - name: Compare on common measured AME2020 pairs
+        working-directory: PROJECTS/nuclear-isotope-audit
+        run: |
+          python mass_defect_016_hfb24_comparison.py \
+            --hfb24 ../../../data/hfb24-dat.txt \
+            --frdm ../../../data/frdm2012_masses.csv \
+            --out outputs/hfb24_frdm2012_vs_ame2020.csv
+
+      - name: Archive reproducible comparison artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: hfb24-frdm2012-mass-defect-comparison
+          path: |
+            PROJECTS/nuclear-isotope-audit/outputs/hfb24_frdm2012_vs_ame2020.csv
+          if-no-files-found: error
+          retention-days: 30
