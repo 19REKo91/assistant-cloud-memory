@@ -1,5 +1,17 @@
 # آخر تحديث
 
+**2026-12-04 — توسيع اختبار العيب الكتلي إلى nn/pp/pn، تشغيل #25 ناجح:** أُضيفت مقارنة ثلاثة مسارات لإضافة زوج نوكليونات، ثم مقارنة مضبوطة على 1,973 نواة بداية مشتركة. في العينة المضبوطة: وسيط تغير العيب nn = 0.01584625u، وpp = 0.01219840u، وpn = 0.01544167u. بقي 0.016 قريباً في nn وpn، بينما pp أقل. هذا يتفق مع احتمال أثر التنافر الكولومي لكنه لا يعزل كولوم وحده. اكتمل GitHub Actions #25 بنجاح، وأُرشفت الملفات الجديدة. لم تتغير main ولم يُدمج الفرع.
+
+- [تشغيل GitHub Actions #25](https://github.com/19REKo91/assistant-cloud-memory/actions/runs/47335207041)
+- [التقرير الموسع](https://github.com/19REKo91/assistant-cloud-memory/blob/research/mass-defect-cumulative-016-2026-12-04/PROJECTS/nuclear-isotope-audit/outputs/report_ar_mass_defect_016_cumulative.md)
+- [مقارنة nn/pp/pn](https://github.com/19REKo91/assistant-cloud-memory/blob/research/mass-defect-cumulative-016-2026-12-04/PROJECTS/nuclear-isotope-audit/outputs/mass_defect_nucleon_pair_comparisons.csv)
+- [المقارنة المضبوطة](https://github.com/19REKo91/assistant-cloud-memory/blob/research/mass-defect-cumulative-016-2026-12-04/PROJECTS/nuclear-isotope-audit/outputs/mass_defect_matched_pair_comparisons.csv)
+- [سجل الفرضية](https://github.com/19REKo91/assistant-cloud-memory/blob/research/mass-defect-cumulative-016-2026-12-04/PROJECTS/nuclear-isotope-audit/notes/MASS_DEFECT_016_CUMULATIVE_REFRAME_2026-12-04.md)
+
+---
+
+# آخر تحديث
+
 **2026-12-04 — اختبار العيب الكتلي التراكمي شُغّل بنجاح:** GitHub Actions #23 اكتمل بنجاح على الفرع البحثي. شُغّل التدقيق الأساسي، ثم اختبار ΔD₂ بين (Z,N) و(Z,N+2)، ثم التحقق المستقل مع تخطي اختبار الصندوق القديم. النتائج: 2,301 مقارنة عبر 107 عناصر؛ متوسط ΔD₂ = 0.01683221u ووسيطه 0.01645138u. تحقق الكتل الذرية المستقل أعطى فرقاً وسيطاً 0.00000324MeV فقط. 0.016 قريب من المقياس المركزي، لكنه ليس ثابتاً عاماً مثبتاً ولا يثبت أن العيب هو القوة النووية. أُرشفت ملفات النتائج على الفرع، ولم تتغير ملفات main.
 
 - [تشغيل GitHub Actions #23](https://github.com/19REKo91/assistant-cloud-memory/actions/runs/47334483874)
