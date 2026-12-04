@@ -2,6 +2,12 @@ name: Nuclear Isotope Audit and Cumulative Validation
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - audit/holdout-no-leakage-2026-12-04
+    paths:
+      - ".github/workflows/nuclear-isotope-audit.yml"
+      - "PROJECTS/nuclear-isotope-audit/predictive_box_holdout.py"
 
 permissions:
   contents: write
@@ -29,6 +35,10 @@ jobs:
       - name: Run isotope audit
         working-directory: PROJECTS/nuclear-isotope-audit
         run: python main.py
+
+      - name: Run predictive binary-box holdout test
+        working-directory: PROJECTS/nuclear-isotope-audit
+        run: python predictive_box_holdout.py
 
       - name: Run independent validation, including cumulative checks
         working-directory: PROJECTS/nuclear-isotope-audit
