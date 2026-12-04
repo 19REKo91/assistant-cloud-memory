@@ -1,5 +1,16 @@
 # آخر تحديث
 
+**2026-12-04 — إدخال حد الاقتران النووي في اختبار SEMF (#30 ناجح):** على 1,973 نواة بداية مشتركة (3,946 مقارنة)، لم يغيّر حد الاقتران فرق pp−nn في صيغة القطرة السائلة، لكنه حسّن وصف pn−nn: انخفض MAE من 1.893 إلى 1.579 MeV. عبر المقارنات كلها انخفض MAE من 2.040 إلى 1.883 MeV، وRMSE من 3.329 إلى 3.192 MeV. في الاختبار المحجوز حسب نواة البداية، MAE للحدود القياسية مع الاقتران 1.879 MeV، وللمعاملات الملائمة على التدريب 1.354 MeV. معامل الاقتران الملائم 2.004؛ لا يُفسر بوصفه قياساً مباشراً لمعامل الاقتران، فقد يمتص بنية القشور والآثار غير الممثلة. بقي تقريب القطرة السائلة أضعف عند Z<10 (MAE=8.926 MeV) وأفضل عند Z≥60 (1.043 MeV). اكتمل GitHub Actions #30 بنجاح، وأُرشفت المخرجات. لا تغيير في main ولا دمج.
+
+- [تشغيل GitHub Actions #30](https://github.com/19REKo91/assistant-cloud-memory/actions/runs/47338246681)
+- [التقرير المحدث: كولوم + عدم التماثل + الاقتران](https://github.com/19REKo91/assistant-cloud-memory/blob/research/mass-defect-cumulative-016-2026-12-04/PROJECTS/nuclear-isotope-audit/outputs/mass_defect_coulomb_symmetry_report_ar.md)
+- [CSV التفكيك والبواقي](https://github.com/19REKo91/assistant-cloud-memory/blob/research/mass-defect-cumulative-016-2026-12-04/PROJECTS/nuclear-isotope-audit/outputs/mass_defect_coulomb_symmetry_decomposition.csv)
+- [برنامج الاختبار](https://github.com/19REKo91/assistant-cloud-memory/blob/research/mass-defect-cumulative-016-2026-12-04/PROJECTS/nuclear-isotope-audit/mass_defect_016_coulomb_symmetry_test.py)
+
+---
+
+# آخر تحديث
+
 **2026-12-04 — فصل كولوم عن عدم التماثل:** أُضيف اختبار تحكمي لصيغة الكتلة شبه التجريبية على 1,973 نواة بداية مشتركة (3,946 مقارنة مزدوجة). باستخدام المعاملات القياسية، وسيط مساهمة كولوم في فرق pp−nn نحو −30.678 MeV، ووسيط مساهمة عدم التماثل +30.581 MeV؛ المحصلة الوسيطة −2.454 MeV، مقابل وسيط مرصود −3.018 MeV. في pn−nn كانت القيم −15.197 و+16.136 MeV، والمحصلة −0.343 MeV مقابل −0.686 MeV مرصود. هذا يبين أن تفسير الفرق بالكولوم وحده ناقص؛ الحدّان يتعاكسان بقوة. بقي متوسط الخطأ المطلق للباقي 2.040 MeV إجمالاً، لكنه ارتفع إلى 9.236 MeV عند Z<10 وانخفض إلى 1.157 MeV عند Z≥60، لذا صلاحية تقريب القطرة السائلة تعتمد على مجال Z. في اختبار حجز 20% من نوى البداية، MAE للمعاملات القياسية 2.043 MeV، وللمعاملات الملائمة على التدريب 1.652 MeV. اكتمل GitHub Actions #27 بنجاح. لم يتغير main ولم يُدمج الفرع.
 
 - [تشغيل GitHub Actions #27](https://github.com/19REKo91/assistant-cloud-memory/actions/runs/47337138551)
