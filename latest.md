@@ -1,5 +1,17 @@
 # آخر تحديث
 
+**2026-12-04 — تدقيق الصندوق الثنائي والقدرة التنبؤية (فرع تجريبي مستقل):** صُحح استبعاد كتلة Rn بسبب استعمال علم جودة السجل العام بدلاً من توفر حقل الكتلة؛ أُعيد تجميع 118 عنصراً وأصبح مجموع فاقد الصندوق 8228.601737 u. أُصلح تحويل وحدات أعمار النصف، وأُضيف اختبار تنبؤ يحجب عناصر كاملة ويقارن الصندوق بالكتلة الخام وضوابط تقسيم عامة. نجح تشغيل GitHub Actions #47327769832. لا تعديل على main ولا دمج للفرع.
+
+- [فرع التدقيق التجريبي](https://github.com/19REKo91/assistant-cloud-memory/tree/audit/predictive-box-tests-2026-12-04)
+- [سجل التدقيق والنتائج](https://github.com/19REKo91/assistant-cloud-memory/blob/audit/predictive-box-tests-2026-12-04/PROJECTS/nuclear-isotope-audit/notes/AUDIT_2026-12-04_PREDICTIVE_BOX_REVIEW.md)
+- [تقرير التنبؤ الناتج](https://github.com/19REKo91/assistant-cloud-memory/blob/audit/predictive-box-tests-2026-12-04/PROJECTS/nuclear-isotope-audit/outputs/report_ar_predictive_box_holdout.md)
+- [تقرير التراكم المصحح](https://github.com/19REKo91/assistant-cloud-memory/blob/audit/predictive-box-tests-2026-12-04/PROJECTS/nuclear-isotope-audit/outputs/report_ar_element_inheritance.md)
+- [تشغيل GitHub Actions الناجح](https://github.com/19REKo91/assistant-cloud-memory/actions/runs/47327769832)
+
+---
+
+# آخر تحديث
+
 **2026-11-29 — صيانة المستودع:** أُضيفت نقطة دخول موحدة للمساعد `ASSISTANT_START_HERE.md` وربطت من `README.md` و`INDEX.md`. جرى توحيد ترتيب القراءة في `CONTEXT.md` و`CORE/operating-rules.md`. أُعيد توليد `MANIFEST.json` بالإصدار 3 من شجرة Git كاملة غير مقتطعة: 610 ملفات و136 مجلداً، مع توثيق لقطة المصدر وطريقة بناء روابط Raw. لم تُنقل أو تُحذف أي أصول أو ملفات مشاريع.
 
 - [نقطة بدء المساعد](https://github.com/19REKo91/assistant-cloud-memory/blob/main/ASSISTANT_START_HERE.md)
