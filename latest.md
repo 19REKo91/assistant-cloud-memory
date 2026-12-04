@@ -1,5 +1,16 @@
 # آخر تحديث
 
+**2026-12-04 — فصل كولوم عن عدم التماثل:** أُضيف اختبار تحكمي لصيغة الكتلة شبه التجريبية على 1,973 نواة بداية مشتركة (3,946 مقارنة مزدوجة). باستخدام المعاملات القياسية، وسيط مساهمة كولوم في فرق pp−nn نحو −30.678 MeV، ووسيط مساهمة عدم التماثل +30.581 MeV؛ المحصلة الوسيطة −2.454 MeV، مقابل وسيط مرصود −3.018 MeV. في pn−nn كانت القيم −15.197 و+16.136 MeV، والمحصلة −0.343 MeV مقابل −0.686 MeV مرصود. هذا يبين أن تفسير الفرق بالكولوم وحده ناقص؛ الحدّان يتعاكسان بقوة. بقي متوسط الخطأ المطلق للباقي 2.040 MeV إجمالاً، لكنه ارتفع إلى 9.236 MeV عند Z<10 وانخفض إلى 1.157 MeV عند Z≥60، لذا صلاحية تقريب القطرة السائلة تعتمد على مجال Z. في اختبار حجز 20% من نوى البداية، MAE للمعاملات القياسية 2.043 MeV، وللمعاملات الملائمة على التدريب 1.652 MeV. اكتمل GitHub Actions #27 بنجاح. لم يتغير main ولم يُدمج الفرع.
+
+- [تشغيل GitHub Actions #27](https://github.com/19REKo91/assistant-cloud-memory/actions/runs/47337138551)
+- [تقرير فصل كولوم وعدم التماثل](https://github.com/19REKo91/assistant-cloud-memory/blob/research/mass-defect-cumulative-016-2026-12-04/PROJECTS/nuclear-isotope-audit/outputs/mass_defect_coulomb_symmetry_report_ar.md)
+- [جدول المساهمات والبواقي](https://github.com/19REKo91/assistant-cloud-memory/blob/research/mass-defect-cumulative-016-2026-12-04/PROJECTS/nuclear-isotope-audit/outputs/mass_defect_coulomb_symmetry_decomposition.csv)
+- [برنامج الاختبار](https://github.com/19REKo91/assistant-cloud-memory/blob/research/mass-defect-cumulative-016-2026-12-04/PROJECTS/nuclear-isotope-audit/mass_defect_016_coulomb_symmetry_test.py)
+
+---
+
+# آخر تحديث
+
 **2026-12-04 — اختبار الفروق المزدوجة اكتمل بنجاح (#26):** على 1,973 نواة بداية مشتركة، وسيط (pp−nn) = -0.00323951u وفاصل bootstrap 95% [-0.00401064، -0.00257586]u؛ ووسيط (pn−pp) = +0.00254824u وفاصله [+0.00224732، +0.00296581]u. هذا يؤكد وجود اختلاف بين مسارات إضافة النوكليونات، لكنه لا يعزل أثر كولوم وحده. اكتمل GitHub Actions #26 بنجاح وأُرشفت النتائج. لم تتغير main ولم يُدمج الفرع.
 
 - [تشغيل GitHub Actions #26](https://github.com/19REKo91/assistant-cloud-memory/actions/runs/47335808791)
