@@ -82,6 +82,7 @@
 - [README.md](./nuclear-isotope-audit/README.md) — منهج تدقيق بيانات AME2020/NUBASE2020.
 - [اختبار حدود صناديق Z](./nuclear-isotope-audit/reports/2026-12-04_z-boundaries-predictive-test.md) — فحص تنبؤي أولي للحدود الستة.
 - [اختبار التراكم للطوبة ونصفها](./nuclear-isotope-audit/reports/2026-12-04_cumulative-brick-test.md) — تحليل التراكم داخل السلاسل النظائرية وعلاقته بطاقة فصل النيوترون.
+- [اختبار تنبؤي خارج العينة لشبكة نصف الطوبة](./nuclear-isotope-audit/reports/2026-12-04_brick-vs-continuous-prediction.md) — مقارنة تنبؤية مع نموذج مستمر لطاقة فصل النيوترون.
 
 **الحالة:** بحث تجريبي مفتوح؛ لا يغيّر تعريف الطوبة أو حدود الصناديق ولا يثبت قانوناً فيزيائياً.
 
