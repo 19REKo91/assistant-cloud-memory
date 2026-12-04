@@ -233,6 +233,13 @@ def main():
         OUT / "mass_defect_nucleon_pair_comparisons.csv",
         index=False, na_rep="NA", encoding="utf-8-sig"
     )
+    matched_wide = pair_comparisons.pivot(
+        index=["Z_from", "N_from"], columns="Pair_type", values="Delta_D_u"
+    ).dropna(subset=["nn", "pp", "pn"]).reset_index()
+    matched_wide.to_csv(
+        OUT / "mass_defect_matched_pair_comparisons.csv",
+        index=False, na_rep="NA", encoding="utf-8-sig"
+    )
 
     all_stats = stats(pairs["Delta_D2_u"])
     even_stats = stats(pairs.loc[pairs["N_start_parity"] == "even", "Delta_D2_u"])
@@ -255,6 +262,10 @@ def main():
             pair_comparisons["Pair_type"] == pair_type,
             "Positive_binding_increment"
         ].sum())
+        for pair_type in ("nn", "pp", "pn")
+    }
+    matched_pair_stats = {
+        pair_type: stats(matched_wide[pair_type])
         for pair_type in ("nn", "pp", "pn")
     }
 
@@ -337,6 +348,25 @@ def main():
         "- هذه فروق في مكافئ طاقة الربط عند إضافة زوج نوكليونات إلى نواة مرجعية؛ الاختلاف بين nn وpp وpn يشمل أثر البنية النووية والتنافر الكولومي.",
         "- لا تعني مقارنة الوسيط أن كل زوج يضيف مقداراً ثابتاً، ولا أن كل نوع من الإضافة قابل للاستبدال بالآخر.",
         "",
+        "## مقارنة مضبوطة على النواة الابتدائية نفسها",
+        f"- عدد النوى الابتدائية (Z,N) التي أمكن منها تكوين مقارنات nn وpp وpn الثلاث معاً: {len(matched_wide):,}.",
+        "| الإضافة من نقطة البداية نفسها | الوسيط | المتوسط | MAE إلى 0.008u | MAE إلى 0.012u | MAE إلى 0.016u |",
+        "|---|---:|---:|---:|---:|---:|",
+    ]
+    for pair_type, label in (
+        ("nn", "نيوترونان nn"),
+        ("pp", "بروتونان pp"),
+        ("pn", "بروتون + نيوترون pn"),
+    ):
+        st = matched_pair_stats[pair_type]
+        lines.append(
+            f"| {label} | {st['median_u']:.8f}u | {st['mean_u']:.8f}u | "
+            f"{st['mae_to_0.008_u']:.8f}u | {st['mae_to_0.012_u']:.8f}u | "
+            f"{st['mae_to_0.016_u']:.8f}u |"
+        )
+    lines += [
+        "- هذه مقارنة أقوى من التجميع العام لأنها تستخدم نقطة البداية نفسها لكل أنواع الإضافة؛ لكنها لا تلغي اختلاف البنية النووية للنوى النهائية أو أثر التنافر الكولومي.",
+        "",
         "## اختبار يمنع هيمنة العناصر كثيرة النظائر",
         f"- عدد العناصر ذات المقارنات: {len(elements)}.",
         f"- وسيط وسطاء العناصر: {element_empirical_median:.8f}u.",
@@ -384,6 +414,7 @@ def main():
         "- mass_defect_two_neutron_cumulative_windows.csv",
         "- mass_defect_two_neutron_element_summary.csv",
         "- mass_defect_nucleon_pair_comparisons.csv",
+        "- mass_defect_matched_pair_comparisons.csv",
         "- report_ar_mass_defect_016_cumulative.md",
     ]
     (OUT / "report_ar_mass_defect_016_cumulative.md").write_text(
