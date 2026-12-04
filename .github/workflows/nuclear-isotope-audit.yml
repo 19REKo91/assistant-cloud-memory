@@ -36,6 +36,7 @@ jobs:
         working-directory: PROJECTS/nuclear-isotope-audit
         run: python main.py
 
+      # The script now uses train-only box levels and matched control-bin counts.
       - name: Run predictive binary-box holdout test
         working-directory: PROJECTS/nuclear-isotope-audit
         run: python predictive_box_holdout.py
