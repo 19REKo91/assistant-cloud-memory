@@ -97,3 +97,8 @@
 ## تحديث تدقيق النظائر — 2026-12-04
 
 - [تتبّع N/A وعيب الكتلة عبر مسارات سلاسل التحلل الأربع](https://raw.githubusercontent.com/19REKo91/assistant-cloud-memory/main/PROJECTS/nuclear-isotope-audit/reports/2026-12-04_decay-path-n-over-a-and-binding-defect.md) — تحليل متتابع لمسارات التحلل ونسبة النيوترونات والعيب الكتلي وطاقة الربط لكل نوكليون.
+
+
+## تحديث تدقيق النظائر — 2026-12-04
+
+- [اختبار اصطفاف الطوبة عبر انتقالات ألفا وبيتا](https://raw.githubusercontent.com/19REKo91/assistant-cloud-memory/main/PROJECTS/nuclear-isotope-audit/reports/2026-12-04_decay-transition-brick-grid-test.md) — فحص Q لكل انتقال وفصلها عن تغير عيب الكتلة، مع اختبار 0.008u و0.016u.
