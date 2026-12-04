@@ -85,6 +85,7 @@
 - [اختبار تنبؤي خارج العينة لشبكة نصف الطوبة](./nuclear-isotope-audit/reports/2026-12-04_brick-vs-continuous-prediction.md) — مقارنة تنبؤية مع نموذج مستمر لطاقة فصل النيوترون.
 - [اختبار نسبة النيوترونات N/A والعيب الكتلي](./nuclear-isotope-audit/reports/2026-12-04_n-over-a-and-mass-defect-box-test.md) — علاقة فائض النيوترونات بـ B/A واختبار إضافة حدود صناديق A.
 - [تتبّع N/A وعيب الكتلة عبر مسارات سلاسل التحلل الأربع](./nuclear-isotope-audit/reports/2026-12-04_decay-path-n-over-a-and-binding-defect.md) — تتبع الفروع الغالبة للسلاسل الأربع وفصل أثر ألفا وبيتا−.
+- [اختبار اصطفاف الطوبة عبر انتقالات ألفا وبيتا](./nuclear-isotope-audit/reports/2026-12-04_decay-transition-brick-grid-test.md) — فحص Q وتغير عيب الكتلة على شبكتي 0.008u و0.016u.
 
 **الحالة:** بحث تجريبي مفتوح؛ لا يغيّر تعريف الطوبة أو حدود الصناديق ولا يثبت قانوناً فيزيائياً.
 
