@@ -1,5 +1,16 @@
 # آخر تحديث
 
+**2026-12-04 — فحص القشور النووية (#31 ناجح):** أُضيف تصنيف للبواقي بحسب عبور الأعداد السحرية أو الاقتراب منها بعد إدخال كولوم وعدم التماثل والاقتران. من أصل 3,946 مقارنة، كان MAE للبواقي 2.901 MeV في 576 مقارنة تعبر عدداً سحرياً، مقابل 1.709 MeV في 3,370 مقارنة لا تعبره. وعند قرب النهايات من عدد سحري بمقدار وحدة واحدة أو أقل، MAE=2.810 MeV، مقابل 1.363 MeV بعيداً عن الإغلاق. في pp−nn كان MAE 3.330 عند العبور و1.955 بدونه؛ وفي pn−nn كان 2.314 و1.476 على التوالي. هذا نمط يتفق مع قصور نموذج القطرة السائلة عن التقاط طاقات القشرة، لكنه تصنيف وصفي وليس برهاناً سببياً. اكتملت كل خطوات GitHub Actions #31 بنجاح، وأُرشفت المخرجات. بقي main بلا تغيير ولم يُدمج الفرع.
+
+- [تشغيل GitHub Actions #31](https://github.com/19REKo91/assistant-cloud-memory/actions/runs/47339677570)
+- [التقرير النهائي المحدث](https://github.com/19REKo91/assistant-cloud-memory/blob/research/mass-defect-cumulative-016-2026-12-04/PROJECTS/nuclear-isotope-audit/outputs/mass_defect_coulomb_symmetry_report_ar.md)
+- [CSV التفكيك والبواقي](https://github.com/19REKo91/assistant-cloud-memory/blob/research/mass-defect-cumulative-016-2026-12-04/PROJECTS/nuclear-isotope-audit/outputs/mass_defect_coulomb_symmetry_decomposition.csv)
+- [برنامج الاختبار](https://github.com/19REKo91/assistant-cloud-memory/blob/research/mass-defect-cumulative-016-2026-12-04/PROJECTS/nuclear-isotope-audit/mass_defect_016_coulomb_symmetry_test.py)
+
+---
+
+# آخر تحديث
+
 **2026-12-04 — إدخال حد الاقتران النووي في اختبار SEMF (#30 ناجح):** على 1,973 نواة بداية مشتركة (3,946 مقارنة)، لم يغيّر حد الاقتران فرق pp−nn في صيغة القطرة السائلة، لكنه حسّن وصف pn−nn: انخفض MAE من 1.893 إلى 1.579 MeV. عبر المقارنات كلها انخفض MAE من 2.040 إلى 1.883 MeV، وRMSE من 3.329 إلى 3.192 MeV. في الاختبار المحجوز حسب نواة البداية، MAE للحدود القياسية مع الاقتران 1.879 MeV، وللمعاملات الملائمة على التدريب 1.354 MeV. معامل الاقتران الملائم 2.004؛ لا يُفسر بوصفه قياساً مباشراً لمعامل الاقتران، فقد يمتص بنية القشور والآثار غير الممثلة. بقي تقريب القطرة السائلة أضعف عند Z<10 (MAE=8.926 MeV) وأفضل عند Z≥60 (1.043 MeV). اكتمل GitHub Actions #30 بنجاح، وأُرشفت المخرجات. لا تغيير في main ولا دمج.
 
 - [تشغيل GitHub Actions #30](https://github.com/19REKo91/assistant-cloud-memory/actions/runs/47338246681)
