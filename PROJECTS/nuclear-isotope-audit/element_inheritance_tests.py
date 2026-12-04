@@ -20,6 +20,22 @@ def require_file(path):
     if not path.exists():
         raise FileNotFoundError(f"Required source file missing: {path}")
 
+def mass_value_status(mass, source):
+    """Assess the mass field itself; Data_Quality is a row-level flag, not a mass-availability flag."""
+    try:
+        value = float(mass)
+    except (TypeError, ValueError):
+        return "MISSING_MASS"
+    if not math.isfinite(value) or value <= 0:
+        return "MISSING_MASS"
+    source_text = "" if pd.isna(source) else str(source).strip()
+    if source_text.upper() == "USER_SUPPLIED":
+        return "USER_SUPPLIED_VALUE"
+    if not source_text or "NOT_FOUND" in source_text.upper():
+        return "UNSOURCED_NUMERIC_VALUE"
+    return "SOURCE_REPORTED_VALUE"
+
+
 def run_box_loss_test():
     require_file(BOX_SOURCE)
     f = pd.read_csv(BOX_SOURCE, dtype={"Sym":"string","M_source":"string","Data_Quality":"string"})
@@ -31,24 +47,30 @@ def run_box_loss_test():
     f = f.sort_values("Z").reset_index(drop=True)
     if len(f) != 118 or f["Z"].tolist() != list(range(1,119)):
         raise AssertionError("Box source must contain exactly one record for each Z=1..118.")
-    if f["M"].isna().any() or (f["M"] <= 0).any():
-        raise AssertionError("Missing or nonpositive representative element mass.")
+    if (f["M"].dropna() <= 0).any():
+        raise AssertionError("Nonpositive representative element mass.")
+    f["mass_value_status"] = [
+        mass_value_status(mass, source)
+        for mass, source in zip(f["M"], f["M_source"])
+    ]
     ns=[]; ls=[]; us=[]; ps=[]; ds=[]; fractions=[]
-    for mass, quality in zip(f["M"].astype(float), f["Data_Quality"].fillna("").astype(str)):
+    for mass, status in zip(f["M"], f["mass_value_status"]):
+        if status == "MISSING_MASS":
+            ns.append(float("nan")); ls.append(float("nan")); us.append(float("nan"))
+            ps.append(float("nan")); ds.append(float("nan")); fractions.append(float("nan"))
+            continue
+        mass = float(mass)
         n=math.floor(math.log2(mass/BRICK_U))
         lo=BRICK_U*(2**n); hi=2.0*lo
         ns.append(n); ls.append(lo); us.append(hi)
         ps.append(100.0*(mass-lo)/lo)
-        # A numeric mass must not override an explicit NO_DATA quality flag.
-        if quality.strip().upper() == "NO_DATA":
-            ds.append(float("nan")); fractions.append(float("nan"))
-        else:
-            loss=hi-mass
-            ds.append(loss); fractions.append(100.0*loss/hi)
+        loss=hi-mass
+        ds.append(loss); fractions.append(100.0*loss/hi)
     f["box_n"]=ns; f["L_u"]=ls; f["U_u"]=us
     f["mass_position_pct"]=ps; f["new_box_loss_u"]=ds
     f["box_loss_fraction_of_U_pct"]=fractions
-    f["mass_source"]=f["M_source"]; f["mass_quality_flag"]=f["Data_Quality"]
+    f["mass_source"]=f["M_source"]
+    f["element_record_quality_flag"]=f["Data_Quality"]
     running=0.0; inherited=[]; cumulative=[]
     for loss in ds:
         inherited.append(running)
@@ -69,14 +91,18 @@ def run_box_loss_test():
 def half_life_seconds(value_text, unit_text):
     t=str(value_text or "").strip(); u=str(unit_text or "").strip().lower()
     if t.lower() in {"stbl","stable"}: return math.inf
-    m=re.search(r"[-+]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[-+]?\d+)?",t,re.I)
-    if not m: return math.nan
-    try: value=float(m.group(0))
+    # Do not silently convert limits/approximations into exact half-lives.
+    if not re.fullmatch(r"[-+]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[-+]?\d+)?",t,re.I):
+        return math.nan
+    try: value=float(t)
     except ValueError: return math.nan
-    factors={"as":1e-18,"fs":1e-15,"ps":1e-12,"ns":1e-9,"us":1e-6,"µs":1e-6,"μs":1e-6,
-             "ms":1e-3,"s":1.0,"sec":1.0,"m":60.0,"min":60.0,"h":3600.0,"d":86400.0,
+    factors={"ys":1e-24,"zs":1e-21,"as":1e-18,"fs":1e-15,"ps":1e-12,"ns":1e-9,
+             "us":1e-6,"µs":1e-6,"μs":1e-6,"ms":1e-3,"s":1.0,"sec":1.0,
+             "m":60.0,"min":60.0,"h":3600.0,"d":86400.0,
              "y":365.25*86400.0,"yr":365.25*86400.0,"ky":1e3*365.25*86400.0,
-             "my":1e6*365.25*86400.0,"gy":1e9*365.25*86400.0}
+             "my":1e6*365.25*86400.0,"gy":1e9*365.25*86400.0,
+             "ty":1e12*365.25*86400.0,"py":1e15*365.25*86400.0,
+             "ey":1e18*365.25*86400.0,"zy":1e21*365.25*86400.0,"yy":1e24*365.25*86400.0}
     factor=factors.get(u)
     return value*factor if factor is not None and value>=0 else math.nan
 
@@ -179,12 +205,12 @@ def main():
     OUT.mkdir(parents=True,exist_ok=True)
     box=run_box_loss_test()
     if args.box_only:
-        counts=box["mass_quality_flag"].fillna("UNSPECIFIED").value_counts().to_dict()
+        counts=box["mass_value_status"].fillna("UNSPECIFIED").value_counts().to_dict()
         print("BOX-ONLY RETEST")
         print(f"Elements: {len(box)}")
         print(f"Quality counts: {counts}")
         print(f"Rows with included new loss: {int(box['new_box_loss_u'].notna().sum())}")
-        print(f"Rows excluded from loss accumulation: {int(box['new_box_loss_u'].isna().sum())}")
+        print(f"Rows excluded for missing mass only: {int(box['mass_value_status'].eq('MISSING_MASS').sum())}")
         print(f"Final cumulative box loss at Og: {float(box['cumulative_box_loss_u'].iloc[-1]):.12f} u")
         print("BOX-ONLY INHERITANCE TEST PASSED")
         return
@@ -211,12 +237,13 @@ def main():
       "- لا تُستخدم فروق عنصرين متجاورين بديلاً عن الرصيد الموروث.","",
       "## اختبار فاقد الصندوق",
       f"- عدد العناصر: {len(box)} (Z=1..118).",
-      "- مصدر الكتل: PROJECTS/triangle-framework/6.5.0/elements_input_118.csv؛ حُفظ مصدر الكتلة وجودة البيانات لكل عنصر.",
+      "- مصدر الكتل: PROJECTS/triangle-framework/6.5.0/elements_input_118.csv؛ حُفظ M_source وحالة توفر الكتلة لكل عنصر، مع إبقاء Data_Quality كعلم عام للسجل.",
+      "- لا يُستخدم Data_Quality لاستبعاد الكتلة؛ فقد يشير NO_DATA إلى خاصية أخرى مثل الكثافة بينما تكون M موجودة ومصدرها مسجلاً.",
       "- الثابت 0.016 u؛ n=floor(log2(M/0.016))، L=0.016×2^n، U=2L، d_box=U−M.",
       "- التراكم: R_box(Z)=R_box(Z−1)+d_box(Z).",
       f"- مجموع الفاقد التراكمي عند Og بعد استبعاد أي صف بعلامة NO_DATA: {float(box['cumulative_box_loss_u'].iloc[-1]):.12f} u.",
-      f"- أعلام جودة الكتلة: {box['mass_quality_flag'].fillna('UNSPECIFIED').value_counts().to_dict()}.",
-      f"- الصفوف المستبعدة من إضافة الفاقد بسبب NO_DATA/غياب الإضافة: {int(box['new_box_loss_u'].isna().sum())}.","",
+      f"- حالات توفر قيمة الكتلة حسب M وM_source: {box['mass_value_status'].value_counts().to_dict()}.",
+      f"- الصفوف المستبعدة من الإضافة لغياب الكتلة نفسها: {int(box['mass_value_status'].eq('MISSING_MASS').sum())}.","",
       "## عيب الكتلة النووي — جميع النظائر",
       f"- عدد سجلات النظائر المطابقة: {len(isotopes)}؛ عدد العناصر الممثلة: {isotopes['Z'].nunique()}.",
       "- عيب كل نظير محفوظ منفرداً؛ لا تُجمع نظائر العنصر الواحد في قيمة واحدة.",
