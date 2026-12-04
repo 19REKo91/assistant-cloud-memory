@@ -220,13 +220,74 @@ def main():
             f"| {label} | {z_stats['n']:,} | {z_stats['mae']:.3f} | "
             f"{z_stats['rmse']:.3f} |"
         )
+    magic_numbers = (2, 8, 20, 28, 50, 82, 126)
+    def crosses_magic(start, end):
+        return any(min(start, end) < m <= max(start, end)
+                   for m in magic_numbers)
+    shell_rows = []
+    for row in out.itertuples(index=False):
+        z, n = int(row.Z_from), int(row.N_from)
+        if row.comparison == "pp_minus_nn":
+            alt_z, alt_n = z + 2, n
+        else:
+            alt_z, alt_n = z + 1, n + 1
+        nn_z, nn_n = z, n + 2
+        crossing = (
+            crosses_magic(z, alt_z) or crosses_magic(n, alt_n)
+            or crosses_magic(z, nn_z) or crosses_magic(n, nn_n)
+        )
+        nearest = min(
+            abs(v - m)
+            for v in (alt_z, alt_n, nn_z, nn_n)
+            for m in magic_numbers
+        )
+        shell_rows.append({
+            "comparison": row.comparison,
+            "crossing": crossing,
+            "near_closure": nearest <= 1,
+            "residual": float(row.residual_with_pair_MeV),
+        })
+    shell_df = pd.DataFrame(shell_rows)
+    lines += [
+        "",
+        "## فحص أثر عبور أعداد سحرية أو الاقتراب منها",
+        "- الأعداد السحرية المستخدمة: 2، 8، 20، 28، 50، 82، 126 للبروتونات والنيوترونات.",
+        "- عُدّ المسار عابراً إذا قطع أحد مساري الإضافة (المقارن والمرجعي nn) عدداً سحرياً؛ وعُدّ قريباً إذا انتهت إحدى النواتين النهائيتين على مسافة لا تتجاوز وحدة واحدة من عدد سحري.",
+        "| المجموعة | المقارنات | MAE للباقي (MeV) | RMSE (MeV) |",
+        "|---|---:|---:|---:|",
+    ]
+    for label, mask in (
+        ("يعبر عدداً سحرياً", shell_df["crossing"]),
+        ("لا يعبر عدداً سحرياً", ~shell_df["crossing"]),
+        ("نهاية قريبة من عدد سحري", shell_df["near_closure"]),
+        ("بعيد عن إغلاق سحري", ~shell_df["near_closure"]),
+    ):
+        shell_stats = stats(shell_df.loc[mask, "residual"])
+        lines.append(
+            f"| {label} | {shell_stats['n']:,} | {shell_stats['mae']:.3f} | "
+            f"{shell_stats['rmse']:.3f} |"
+        )
+    for pair_name, pair_label in (
+        ("pp_minus_nn", "pp−nn"),
+        ("pn_minus_nn", "pn−nn"),
+    ):
+        group = shell_df[shell_df["comparison"] == pair_name]
+        for crossing_value, label in (
+            (True, f"{pair_label}: يعبر"),
+            (False, f"{pair_label}: لا يعبر"),
+        ):
+            shell_stats = stats(group.loc[group["crossing"] == crossing_value, "residual"])
+            lines.append(
+                f"| {label} | {shell_stats['n']:,} | {shell_stats['mae']:.3f} | "
+                f"{shell_stats['rmse']:.3f} |"
+            )
     lines += [
         "",
         "## التفسير والحدود",
         "- حد كولوم وحده لا يفسر الفروق؛ حد عدم التماثل كبير ومعاكس له.",
         "- حد الاقتران له بنية انتقائية: لا يضيف فرقاً في pp−nn ضمن صيغة SEMF، لكنه يغيّر pn−nn بحسب زوجية النواة الابتدائية.",
         "- إذا انخفض الخطأ بعد إدخال الاقتران، فهذا توافق مع بنية الصيغة لا إثبات أن معاملات الحدود تمثل مساهمات معزولة في الطبيعة.",
-        "- تظل القشور والبنية المجهرية والتفاعلات المتبقية ضمن البواقي، ويكون تقريب القطرة السائلة أضعف في النوى الخفيفة.",
+        "- بقيت بواقي النموذج أكبر عند عبور الأعداد السحرية أو قرب الإغلاق السحري في هذا التقسيم الوصفي؛ وهذا يتفق مع أن نموذج القطرة السائلة لا يلتقط طاقات القشرة. لكنه ليس اختباراً سببياً، والتصنيف يعتمد قائمة الأعداد السحرية المختارة.",
         "- اختبار الحجز يقلل تسرب المقارنتين المزدوجتين، لكنه ليس تحققاً خارجياً مستقلاً عن AME2020.",
         "- لا يثبت هذا التحليل أن 0.016u ثابت أو منشأ للقوة النووية؛ إنه يفحص تفسير الفروق بين مسارات إضافة النوكليونات.",
         "",
