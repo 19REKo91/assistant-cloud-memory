@@ -42,12 +42,12 @@ def main():
 
     ame = pd.read_csv(args.ame)
     if args.hfb24:
-        hfb = pd.read_csv(args.hfb24, sep=r"\\s+", skiprows=3, header=None,
+        hfb = pd.read_csv(args.hfb24, sep=r"\s+", skiprows=3, header=None,
                           names=["Z", "A", "bet2", "bet4", "Rch", "Edef",
                                  "Sn", "Sp", "Qbet", "Mcal", "Mexp_Mcal",
                                  "Jexp", "Jth", "Pexp", "Pth"])
     else:
-        hfb = pd.read_csv(HFB24_URL, sep=r"\\s+", skiprows=3, header=None,
+        hfb = pd.read_csv(HFB24_URL, sep=r"\s+", skiprows=3, header=None,
                           names=["Z", "A", "bet2", "bet4", "Rch", "Edef",
                                  "Sn", "Sp", "Qbet", "Mcal", "Mexp_Mcal",
                                  "Jexp", "Jth", "Pexp", "Pth"])
