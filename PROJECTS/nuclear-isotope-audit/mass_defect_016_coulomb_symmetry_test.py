@@ -205,6 +205,26 @@ def main():
         "- mass_defect_coulomb_symmetry_decomposition.csv",
         "- mass_defect_coulomb_symmetry_report_ar.md",
     ]
+    z_section = [
+        "",
+        "## دقة النموذج بحسب مجال العدد الذري Z",
+        "| المجال | المقارنات | MAE للباقي (MeV) | RMSE (MeV) |",
+        "|---|---:|---:|---:|",
+    ]
+    for label, mask in (
+        ("Z<10", out["Z_from"] < 10),
+        ("10<=Z<30", (out["Z_from"] >= 10) & (out["Z_from"] < 30)),
+        ("30<=Z<60", (out["Z_from"] >= 30) & (out["Z_from"] < 60)),
+        ("Z>=60", out["Z_from"] >= 60),
+    ):
+        z_stats = stats(out.loc[mask, "residual_fixed_SEMF_MeV"].to_numpy(float))
+        z_section.append(
+            f"| {label} | {z_stats['n']:,} | {z_stats['mae']:.3f} | "
+            f"{z_stats['rmse']:.3f} |"
+        )
+    insert_at = lines.index("## التفسير والحدود")
+    lines[insert_at:insert_at] = z_section
+
     (OUT / "mass_defect_coulomb_symmetry_report_ar.md").write_text(
         "\n".join(lines) + "\n", encoding="utf-8"
     )
