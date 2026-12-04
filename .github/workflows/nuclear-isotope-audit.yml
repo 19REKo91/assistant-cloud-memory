@@ -34,6 +34,10 @@ jobs:
         working-directory: PROJECTS/nuclear-isotope-audit
         run: python mass_defect_016_cumulative_test.py
 
+      - name: Run Coulomb and symmetry-energy decomposition control
+        working-directory: PROJECTS/nuclear-isotope-audit
+        run: python mass_defect_016_coulomb_symmetry_test.py
+
       - name: Run independent validation, excluding legacy binary-box interpretation
         working-directory: PROJECTS/nuclear-isotope-audit
         run: python validate.py --skip-legacy-box
