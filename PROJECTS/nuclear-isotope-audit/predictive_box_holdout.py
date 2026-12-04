@@ -143,11 +143,20 @@ def build_features(train, test, mode, brick=0.016):
 
     if mode in {"raw_equal", "raw_quantile"}:
         bin_mode = "equal" if mode == "raw_equal" else "quantile"
+        # Match the control's number of bins to the training-fold binary-box
+        # schema. This prevents the binary model from gaining extra degrees
+        # of freedom merely because it uses more occupied mass intervals.
+        matched_n_bins = len({
+            box_coordinates(m, 0.016)[0]
+            for m in train["M"].to_numpy(float)
+        })
         b_train = equal_or_quantile_features(
-            train["M"].to_numpy(float), train["M"].to_numpy(float), bin_mode
+            train["M"].to_numpy(float), train["M"].to_numpy(float),
+            bin_mode, n_bins=matched_n_bins
         )
         b_test = equal_or_quantile_features(
-            train["M"].to_numpy(float), test["M"].to_numpy(float), bin_mode
+            train["M"].to_numpy(float), test["M"].to_numpy(float),
+            bin_mode, n_bins=matched_n_bins
         )
         x_train = np.column_stack([x_train, b_train])
         x_test = np.column_stack([x_test, b_test])
@@ -287,7 +296,7 @@ def main():
         "- نموذج الصندوق: خط الأساس + مؤشر الصندوق وموقع نسبي مستقل داخل كل صندوق، مع اعتراض وميل لكل صندوق.",
         "- نموذج الصندوق المضاف: الكتلة الخام + إحداثيات الصندوق؛ يختبر هل تضيف حدود الصندوق شيئاً بعد معرفة M.",
         "- منع تسرب مخطط الخصائص: مستويات الصندوق تُستخرج من بيانات التدريب فقط؛ مستوى يظهر في الاختبار ولا يظهر في التدريب يُرمّز بكتلة خصائص صفرية ولا ينشئ عموداً جديداً.",
-        "- ضوابط التقسيم: 8 صناديق متساوية العرض و8 صناديق كمية، بعدد خصائص مماثل.",
+        "- ضوابط التقسيم: صناديق متساوية العرض وكمية، بعدد فئات يساوي عدد مستويات الصندوق الثنائي المشغولة في مجموعة التدريب لكل تقسيم.",
         "- التحقق: 30 تقسيمًا متكررًا، مع حجب 25% من العناصر بالكامل في كل تقسيم؛ لا تظهر نظائر العنصر المحجوب في التدريب.",
         "- الانحدار ridge مع توحيد الخصائص من بيانات التدريب فقط؛ المقياس الأقل أفضل.",
         "",
