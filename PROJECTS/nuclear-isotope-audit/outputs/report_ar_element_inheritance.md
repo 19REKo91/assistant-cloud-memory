@@ -7,12 +7,14 @@
 
 ## اختبار فاقد الصندوق
 - عدد العناصر: 118 (Z=1..118).
-- مصدر الكتل: PROJECTS/triangle-framework/6.5.0/elements_input_118.csv؛ حُفظ مصدر الكتلة وجودة البيانات لكل عنصر.
-- أعلام جودة الكتلة: MEASURED=102، PREDICTED=15، NO_DATA=1.
-- Rn (Z=86) يحمل NO_DATA؛ لذلك بقيت إضافته NA ولم تغيّر الرصيد الموروث. الرصيد عند Rn يساوي الرصيد عند At السابق: 3966.649317 u.
+- مصدر الكتل: PROJECTS/triangle-framework/6.5.0/elements_input_118.csv؛ حُفظ M_source وحالة توفر الكتلة لكل عنصر، مع إبقاء Data_Quality كعلم عام للسجل.
+- لا يُستخدم Data_Quality لاستبعاد الكتلة؛ فقد يشير NO_DATA إلى خاصية أخرى مثل الكثافة بينما تكون M موجودة ومصدرها مسجلاً.
 - الثابت 0.016 u؛ n=floor(log2(M/0.016))، L=0.016×2^n، U=2L، d_box=U−M.
-- التراكم: R_box(Z)=R_box(Z−1)+d_box(Z) للإضافات المتاحة فقط؛ الصف ذو NO_DATA لا يضيف قيمة ولا يغيّر الرصيد.
-- مجموع الفاقد التراكمي المصحح عند Og: 8188.457737000012 u.
+- التراكم: R_box(Z)=R_box(Z−1)+d_box(Z).
+- مجموع الفاقد التراكمي عند Og بعد استبعاد الصفوف التي لا تحتوي كتلة رقمية صالحة فقط: 8228.601737000012 u.
+- حالات توفر قيمة الكتلة حسب M وM_source: {'SOURCE_REPORTED_VALUE': 90, 'USER_SUPPLIED_VALUE': 28}.
+- الصفوف المستبعدة من الإضافة لغياب الكتلة نفسها: 0.
+- Rn: M=222 u ومصدرها Bluegrams periodic-table-data (AtomicMass)؛ وعلم السجل العام Data_Quality=NO_DATA لا يلغي توفر الكتلة؛ أُدرجت مساهمته 40.144000 u.
 
 ## عيب الكتلة النووي — جميع النظائر
 - عدد سجلات النظائر المطابقة: 3557؛ عدد العناصر الممثلة: 118.
@@ -22,7 +24,7 @@
 ## المسارات التمثيلية الثلاثة
 - most_abundant_natural: اختيار موثق لـ 84 عنصراً، وNA لـ 34؛ الرصيد الجزئي عند Og 77.408118137165 u. القاعدة: largest NUBASE2020 IS= natural abundance where published.
 - most_stable: اختيار موثق لـ 80 عنصراً، وNA لـ 38؛ الرصيد الجزئي عند Og 69.409006268671 u. القاعدة: stable nuclide with highest AME2020 BE/A; abundance then lower A as tie-break.
-- longest_lived_radioactive: اختيار موثق لـ 118 عنصراً، وNA لـ 0؛ الرصيد الجزئي عند Og 144.787364419608 u. القاعدة: radioactive ground-state nuclide with greatest finite NUBASE2020 half-life.
+- longest_lived_radioactive: اختيار موثق لـ 118 عنصراً، وNA لـ 0؛ الرصيد الجزئي عند Og 145.175471056205 u. القاعدة: radioactive ground-state nuclide with greatest finite NUBASE2020 half-life.
 
 ## قيد قراءة التراكم
 - عند غياب نظير مؤهل لا تُخترع قيمة ولا يُستعاض عن قاعدة المسار بقاعدة أخرى؛ يحمل الرصيد الجزئي السابق ويُعلّم العنصر بأنه بلا اختيار.
