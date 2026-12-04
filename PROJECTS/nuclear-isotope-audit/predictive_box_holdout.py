@@ -129,9 +129,12 @@ def build_features(train, test, mode, brick=0.016):
         x_test = np.column_stack([x_test, m_test, m_test**2])
 
     if mode in {"box_only", "raw_box"}:
+        # Define the feature schema from training data only.
+        # A test-only box index is intentionally represented by an all-zero
+        # box block (unseen category); test masses never create new columns.
         levels = sorted({
             box_coordinates(m, brick)[0]
-            for m in pd.concat([train["M"], test["M"]], ignore_index=True)
+            for m in train["M"].to_numpy(float)
         })
         b_train = np.asarray([box_feature_vector(r, brick, levels) for r in train.itertuples()], dtype=float)
         b_test = np.asarray([box_feature_vector(r, brick, levels) for r in test.itertuples()], dtype=float)
@@ -283,6 +286,7 @@ def main():
         "- نموذج الكتلة الخام: خط الأساس + M وM² من كتلة AME2020 الذرية.",
         "- نموذج الصندوق: خط الأساس + مؤشر الصندوق وموقع نسبي مستقل داخل كل صندوق، مع اعتراض وميل لكل صندوق.",
         "- نموذج الصندوق المضاف: الكتلة الخام + إحداثيات الصندوق؛ يختبر هل تضيف حدود الصندوق شيئاً بعد معرفة M.",
+        "- منع تسرب مخطط الخصائص: مستويات الصندوق تُستخرج من بيانات التدريب فقط؛ مستوى يظهر في الاختبار ولا يظهر في التدريب يُرمّز بكتلة خصائص صفرية ولا ينشئ عموداً جديداً.",
         "- ضوابط التقسيم: 8 صناديق متساوية العرض و8 صناديق كمية، بعدد خصائص مماثل.",
         "- التحقق: 30 تقسيمًا متكررًا، مع حجب 25% من العناصر بالكامل في كل تقسيم؛ لا تظهر نظائر العنصر المحجوب في التدريب.",
         "- الانحدار ridge مع توحيد الخصائص من بيانات التدريب فقط؛ المقياس الأقل أفضل.",
