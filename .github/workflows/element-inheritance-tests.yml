@@ -1,6 +1,13 @@
 name: Element Inheritance Tests (Box Loss and Nuclear Defect)
 
 on:
+  push:
+    branches:
+      - audit/predictive-box-tests-2026-12-04
+    paths:
+      - PROJECTS/nuclear-isotope-audit/element_inheritance_tests.py
+      - PROJECTS/nuclear-isotope-audit/predictive_box_holdout.py
+      - .github/workflows/element-inheritance-tests.yml
   workflow_dispatch:
     inputs:
       test_scope:
@@ -44,6 +51,9 @@ jobs:
           else
             python element_inheritance_tests.py
           fi
+      - name: Run grouped predictive box holdout test
+        working-directory: PROJECTS/nuclear-isotope-audit
+        run: python predictive_box_holdout.py
       - name: Upload inheritance outputs
         if: always()
         uses: actions/upload-artifact@v4
@@ -52,6 +62,8 @@ jobs:
           path: |
             PROJECTS/nuclear-isotope-audit/outputs/element_inheritance_*
             PROJECTS/nuclear-isotope-audit/outputs/report_ar_element_inheritance.md
+            PROJECTS/nuclear-isotope-audit/outputs/predictive_box_holdout_*
+            PROJECTS/nuclear-isotope-audit/outputs/report_ar_predictive_box_holdout.md
           if-no-files-found: warn
           retention-days: 30
       - name: Archive inheritance outputs
@@ -59,7 +71,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add PROJECTS/nuclear-isotope-audit/outputs/element_inheritance_* PROJECTS/nuclear-isotope-audit/outputs/report_ar_element_inheritance.md
+          git add PROJECTS/nuclear-isotope-audit/outputs/element_inheritance_* PROJECTS/nuclear-isotope-audit/outputs/report_ar_element_inheritance.md PROJECTS/nuclear-isotope-audit/outputs/predictive_box_holdout_* PROJECTS/nuclear-isotope-audit/outputs/report_ar_predictive_box_holdout.md
           if git diff --cached --quiet; then
             echo "No inheritance output changes to archive."
           else
