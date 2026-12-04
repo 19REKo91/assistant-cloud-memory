@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """Independent isotope validation: within-element trends and element-held-out prediction."""
+import argparse
 from pathlib import Path
 import math
 import numpy as np
@@ -452,6 +453,9 @@ def run_binary_box_tests(clean):
 
 
 def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--skip-legacy-box', action='store_true', help='Skip the historical binary-box interpretation of 0.016u.')
+    args = parser.parse_args()
     if not SOURCE.exists():
         raise FileNotFoundError(f"Required prior audit output not found: {SOURCE}")
     OUT.mkdir(parents=True, exist_ok=True)
@@ -479,7 +483,10 @@ def main():
         pd.to_numeric(clean["Binding_energy_per_A_keV"], errors="coerce")/1000.0
     )
     clean = clean.dropna(subset=["Binding_energy_per_nucleon_MeV"])
-    run_binary_box_tests(clean)
+    if not args.skip_legacy_box:
+        run_binary_box_tests(clean)
+    else:
+        print('SKIPPED legacy binary-box/brick interpretation by explicit research-path flag.')
     clean["Residual_to_defect_ratio"] = np.where(clean["Binding_defect_u"] > 0, clean["Residual_absolute_u"]/clean["Binding_defect_u"], np.nan)
 
     # Isotope-by-isotope trend within each element (Z fixed).
