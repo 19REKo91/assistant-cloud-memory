@@ -70,7 +70,9 @@ python main.py
 - التقرير الناتج: [report_ar_mass_defect_016_cumulative.md](./outputs/report_ar_mass_defect_016_cumulative.md).
 - نتائج النوافذ: [mass_defect_two_neutron_cumulative_windows.csv](./outputs/mass_defect_two_neutron_cumulative_windows.csv).
 - ملخص العناصر: [mass_defect_two_neutron_element_summary.csv](./outputs/mass_defect_two_neutron_element_summary.csv).
-- التشغيل الناجح: [GitHub Actions #23](https://github.com/19REKo91/assistant-cloud-memory/actions/runs/47334483874).
+- مقارنة nn/pp/pn: [mass_defect_nucleon_pair_comparisons.csv](./outputs/mass_defect_nucleon_pair_comparisons.csv).
+- المقارنة المضبوطة على نوى البداية المشتركة: [mass_defect_matched_pair_comparisons.csv](./outputs/mass_defect_matched_pair_comparisons.csv).
+- التشغيل الناجح: [GitHub Actions #25](https://github.com/19REKo91/assistant-cloud-memory/actions/runs/47335207041).
 - اختُبر S₂n من طاقة الربط، ثم قورن مستقلاً بحساب الكتل الذرية AME2020.
 - النتيجة وصفية؛ قرب 0.016 من الوسيط لا يثبت كمّاً ثابتاً أو منشأ القوة النووية.
 - في سير العمل، يُستخدم `validate.py --skip-legacy-box` كي لا يعاد تفسير 0.016 على أنها طوبة في هذا المسار.
