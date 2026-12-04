@@ -87,3 +87,8 @@
 - [Vision Bridge](https://github.com/19REKo91/assistant-cloud-memory/tree/main/vision-bridge)
 
 > ملاحظة تنظيمية: جرى تحديث خريطة المشاريع وإضافة دليل لها. لم تُنقل الملفات الأصلية أو تُحذف؛ ملفات الجذر القديمة ستظل في مساراتها حتى يكتمل تدقيق الارتباطات، منعاً لكسر الروابط أو سير العمل.
+
+
+## تحديث تدقيق النظائر — 2026-12-04
+
+- [اختبار نسبة النيوترونات N/A وعلاقتها بالصناديق والعيب الكتلي](https://raw.githubusercontent.com/19REKo91/assistant-cloud-memory/main/PROJECTS/nuclear-isotope-audit/reports/2026-12-04_n-over-a-and-mass-defect-box-test.md) — إعادة تحليل N/A وB/A، واختبار تنبؤي لحدود صناديق A الثنائية.
