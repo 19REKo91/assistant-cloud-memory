@@ -73,6 +73,7 @@
 
 - [Vision Bridge](../vision-bridge/README.md) و[`vision-bridge-android/`](../vision-bridge-android/) — التطبيق والجسر وملفات البناء.
 - [CHRONO CROSS GPT](../CHRONO_CROSS_GPT_NOTEBOOK.md) — سجل المشروع ومتابعاته في ملفات الجذر، وسير العمل في `.github/workflows/`.
+- [Nuclear Isotope Audit](./nuclear-isotope-audit/README.md) — تدقيق مستقل لبيانات AME2020/NUBASE2020 واختبارات فاقد الصندوق والتنبؤ بعمر النصف. التعديلات الحالية محفوظة في الفرع التجريبي `audit/predictive-box-tests-2026-12-04` فقط، ولم تُدمج في `main`.
 - [ARCHIVES](../ARCHIVES/) — مواد أرشيفية، ومنها مجموعة TAKKA_W_NOSS.
 
 ## 7. قاعدة تنظيم المستودع
