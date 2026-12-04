@@ -1,0 +1,29 @@
+Z,Symbol,M_current_u,M_source,current_Data_Quality,CIAAW_2024_abridged_value_u,uncertainty_or_range,comparison_status,notes
+1,H,1.008,USER_SUPPLIED,MEASURED,1.0080,±0.0002,MATCHES_AT_RECORDED_PRECISION,Normal-material standard atomic weight
+2,He,4.002,USER_SUPPLIED,MEASURED,4.0026,±0.0001,TRUNCATED_VALUE,Current value is lower by 0.0006 u; 4.002 is truncation rather than rounding to three decimals
+3,Li,6.94,USER_SUPPLIED,MEASURED,6.94,±0.06,MATCHES_AT_RECORDED_PRECISION,Normal-material standard atomic weight
+4,Be,9.0122,USER_SUPPLIED,MEASURED,9.0122,±0.0001,MATCHES_AT_RECORDED_PRECISION,Normal-material standard atomic weight
+5,B,10.81,USER_SUPPLIED,MEASURED,10.81,±0.02,MATCHES_AT_RECORDED_PRECISION,Normal-material standard atomic weight
+6,C,12.011,USER_SUPPLIED,MEASURED,12.011,±0.002,MATCHES_AT_RECORDED_PRECISION,Normal-material standard atomic weight
+7,N,14.007,USER_SUPPLIED,MEASURED,14.007,±0.001,MATCHES_AT_RECORDED_PRECISION,Normal-material standard atomic weight
+8,O,15.999,USER_SUPPLIED,MEASURED,15.999,±0.001,MATCHES_AT_RECORDED_PRECISION,Normal-material standard atomic weight
+9,F,18.998,USER_SUPPLIED,MEASURED,18.998,±0.001,MATCHES_AT_RECORDED_PRECISION,Normal-material standard atomic weight
+10,Ne,20.180,USER_SUPPLIED,MEASURED,20.180,±0.001,MATCHES_AT_RECORDED_PRECISION,Normal-material standard atomic weight
+11,Na,22.990,USER_SUPPLIED,MEASURED,22.990,±0.001,MATCHES_AT_RECORDED_PRECISION,Normal-material standard atomic weight
+12,Mg,24.305,USER_SUPPLIED,MEASURED,24.305,±0.002,MATCHES_AT_RECORDED_PRECISION,Normal-material standard atomic weight
+13,Al,26.982,USER_SUPPLIED,MEASURED,26.982,±0.001,MATCHES_AT_RECORDED_PRECISION,Normal-material standard atomic weight
+14,Si,28.085,USER_SUPPLIED,MEASURED,28.085,±0.001,MATCHES_AT_RECORDED_PRECISION,Normal-material standard atomic weight
+15,P,30.974,USER_SUPPLIED,MEASURED,30.974,±0.001,MATCHES_AT_RECORDED_PRECISION,Normal-material standard atomic weight
+16,S,32.06,USER_SUPPLIED,MEASURED,32.06,±0.02,MATCHES_AT_RECORDED_PRECISION,Normal-material standard atomic weight
+17,Cl,35.45,USER_SUPPLIED,MEASURED,35.45,±0.01,MATCHES_AT_RECORDED_PRECISION,Normal-material standard atomic weight
+18,Ar,39.948,USER_SUPPLIED,MEASURED,39.95,±0.16,OLDER_CONVENTIONAL_VALUE_WITHIN_CIAAW_RANGE,Current value lies within the broad CIAAW 2024 interval for normal materials
+19,K,39.098,USER_SUPPLIED,MEASURED,39.098,±0.001,MATCHES_AT_RECORDED_PRECISION,Normal-material standard atomic weight
+20,Ca,40.078,USER_SUPPLIED,MEASURED,40.078,±0.004,MATCHES_AT_RECORDED_PRECISION,Normal-material standard atomic weight
+26,Fe,55.845,USER_SUPPLIED,MEASURED,55.845,±0.002,MATCHES_AT_RECORDED_PRECISION,Normal-material standard atomic weight
+29,Cu,63.546,USER_SUPPLIED,MEASURED,63.546,±0.003,MATCHES_AT_RECORDED_PRECISION,Normal-material standard atomic weight
+76,Os,190.23,USER_SUPPLIED,MEASURED,190.23,±0.03,MATCHES_AT_RECORDED_PRECISION,Normal-material standard atomic weight
+79,Au,196.97,USER_SUPPLIED,MEASURED,196.97,±0.01,MATCHES_AT_RECORDED_PRECISION,Normal-material standard atomic weight
+82,Pb,207.2,USER_SUPPLIED,MEASURED,207.2,±1.1,MATCHES_ABRIDGED_VALUE_WITH_BROAD_UNCERTAINTY,CIAAW gives a broad interval for normal-material atomic weight
+92,U,238.03,USER_SUPPLIED,MEASURED,238.03,±0.01,MATCHES_AT_RECORDED_PRECISION,Normal-material standard atomic weight
+112,Cn,285,USER_SUPPLIED,MEASURED,,,"NO_STANDARD_ATOMIC_WEIGHT",285 is a representative isotope mass number, not a CIAAW standard atomic weight
+118,Og,294,USER_SUPPLIED,MEASURED,,,"NO_STANDARD_ATOMIC_WEIGHT",294 is a representative isotope mass number, not a CIAAW standard atomic weight
