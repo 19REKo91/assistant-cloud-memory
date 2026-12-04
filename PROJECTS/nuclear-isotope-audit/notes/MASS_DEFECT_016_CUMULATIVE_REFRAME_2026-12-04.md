@@ -110,6 +110,6 @@ S₂n = [M(Z,N) + 2m_n - M(Z,N+2)] c²
 - `outputs/mass_defect_two_neutron_element_summary.csv`
 - `outputs/report_ar_mass_defect_016_cumulative.md`
 
-**حالة التنفيذ:** شُغّل البرنامج فعلياً عبر GitHub Actions في التشغيل [#23](https://github.com/19REKo91/assistant-cloud-memory/actions/runs/47334483874) على هذا الفرع. نجحت خطوات التدقيق الأساسي، واختبار العيب التراكمي، والتحقق المستقل مع تخطي اختبار الصندوق التاريخي. أُنشئت ملفات CSV والتقرير وأُرشفت في الفرع. لم يتغير main.
+**حالة التنفيذ:** شُغّل البرنامج فعلياً عبر GitHub Actions في التشغيل [#25](https://github.com/19REKo91/assistant-cloud-memory/actions/runs/47335207041) على هذا الفرع. نجحت خطوات التدقيق الأساسي، واختبار العيب التراكمي الموسع (nn/pp/pn)، والتحقق المستقل مع تخطي اختبار الصندوق التاريخي. أُنشئت ملفات CSV والتقرير وأُرشفت في الفرع. لم يتغير main.
 
 لم تتغير ملفات main أو ملفات المرجع التاريخية.
