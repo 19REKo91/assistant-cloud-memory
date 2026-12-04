@@ -1,5 +1,15 @@
 # آخر تحديث
 
+**2026-12-04 — تدقيق العيب الكتلي التراكمي:** أُنشئ مسار بحث مستقل يعامل 0.016u كقيمة مرشحة لعيب كتلي تراكمي، لا كطوبة أو حد صندوق. أُعيد حساب تغير العيب المكافئ لطاقة الربط بين نظائر العنصر نفسه بفارق نيوترونين: 2,264 نافذة عبر 107 عناصر، متوسط 0.01681464u ووسيط 0.01644485u. هذه إشارة وصفية أولية وليست إثباتاً لثابت فيزيائي. أضيف سكربت مستقل لإعادة الإنتاج، ولم يُشغّل بعد ضمن GitHub Actions. لم تتغير ملفات main أو المراجع التاريخية.
+
+- [سجل إعادة التوجيه والنتائج](https://github.com/19REKo91/assistant-cloud-memory/blob/research/mass-defect-cumulative-016-2026-12-04/PROJECTS/nuclear-isotope-audit/notes/MASS_DEFECT_016_CUMULATIVE_REFRAME_2026-12-04.md)
+- [سكربت الاختبار](https://github.com/19REKo91/assistant-cloud-memory/blob/research/mass-defect-cumulative-016-2026-12-04/PROJECTS/nuclear-isotope-audit/mass_defect_016_cumulative_test.py)
+- [دليل تدقيق النظائر النووية](https://github.com/19REKo91/assistant-cloud-memory/blob/research/mass-defect-cumulative-016-2026-12-04/PROJECTS/nuclear-isotope-audit/README.md)
+
+---
+
+# آخر تحديث
+
 **2026-11-29 — صيانة المستودع:** أُضيفت نقطة دخول موحدة للمساعد `ASSISTANT_START_HERE.md` وربطت من `README.md` و`INDEX.md`. جرى توحيد ترتيب القراءة في `CONTEXT.md` و`CORE/operating-rules.md`. أُعيد توليد `MANIFEST.json` بالإصدار 3 من شجرة Git كاملة غير مقتطعة: 610 ملفات و136 مجلداً، مع توثيق لقطة المصدر وطريقة بناء روابط Raw. لم تُنقل أو تُحذف أي أصول أو ملفات مشاريع.
 
 - [نقطة بدء المساعد](https://github.com/19REKo91/assistant-cloud-memory/blob/main/ASSISTANT_START_HERE.md)
