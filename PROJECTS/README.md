@@ -75,7 +75,17 @@
 - [CHRONO CROSS GPT](../CHRONO_CROSS_GPT_NOTEBOOK.md) — سجل المشروع ومتابعاته في ملفات الجذر، وسير العمل في `.github/workflows/`.
 - [ARCHIVES](../ARCHIVES/) — مواد أرشيفية، ومنها مجموعة TAKKA_W_NOSS.
 
-## 7. قاعدة تنظيم المستودع
+## 7. تدقيق النظائر النووية والطوبة والصندوق
+
+المسار: [`PROJECTS/nuclear-isotope-audit/`](./nuclear-isotope-audit/)
+
+- [README.md](./nuclear-isotope-audit/README.md) — منهج تدقيق بيانات AME2020/NUBASE2020.
+- [اختبار حدود صناديق Z](./nuclear-isotope-audit/reports/2026-12-04_z-boundaries-predictive-test.md) — فحص تنبؤي أولي للحدود الستة.
+- [اختبار التراكم للطوبة ونصفها](./nuclear-isotope-audit/reports/2026-12-04_cumulative-brick-test.md) — تحليل التراكم داخل السلاسل النظائرية وعلاقته بطاقة فصل النيوترون.
+
+**الحالة:** بحث تجريبي مفتوح؛ لا يغيّر تعريف الطوبة أو حدود الصناديق ولا يثبت قانوناً فيزيائياً.
+
+## 8. قاعدة تنظيم المستودع
 
 1. لا تحذف أي أصل أو تستبدله لمجرد تشابه الاسم أو الحجم.
 2. لا تدمج الإصدارات المختلفة ولا تنقل ملفات إصدار إلى مجلد إصدار آخر.
