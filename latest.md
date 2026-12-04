@@ -1,5 +1,15 @@
 # آخر تحديث
 
+**2026-12-04 — تدقيق معنى 0.016 بوصفه عيباً كتلياً تراكمياً:** صححت الاختبار السابق الذي كان يخلط القيمة بالصندوق. أُعيد حساب تغير مكافئ عيب الكتلة بين نظائر يفصل بينها نيوترونان: 2,301 مقارنة عبر 107 عناصر، متوسط 0.01683221u ووسيط 0.01645138u. فُحصت النتيجة أيضاً من الكتل الذرية مباشرة؛ وسيط الفرق بين طريقتي حساب S₂n نحو 0.00000324MeV. التحليل العنصري المتوازن يعطي وسيط وسطاء 0.01624484u وفاصل bootstrap 95% من 0.01563739 إلى 0.01698537u. النتيجة إشارة وصفية قريبة من 0.016، وليست إثباتاً لثابت أو منشأ للقوة النووية. حدّثت برنامج إعادة الإنتاج، ولم يُشغّل بعد عبر GitHub Actions. لم تتغير ملفات main أو المراجع التاريخية.
+
+- [سجل إعادة التوجيه والنتائج](https://github.com/19REKo91/assistant-cloud-memory/blob/research/mass-defect-cumulative-016-2026-12-04/PROJECTS/nuclear-isotope-audit/notes/MASS_DEFECT_016_CUMULATIVE_REFRAME_2026-12-04.md)
+- [برنامج الاختبار المحدّث](https://github.com/19REKo91/assistant-cloud-memory/blob/research/mass-defect-cumulative-016-2026-12-04/PROJECTS/nuclear-isotope-audit/mass_defect_016_cumulative_test.py)
+- [دليل تدقيق النظائر النووية](https://github.com/19REKo91/assistant-cloud-memory/blob/research/mass-defect-cumulative-016-2026-12-04/PROJECTS/nuclear-isotope-audit/README.md)
+
+---
+
+# آخر تحديث
+
 **2026-12-04 — تدقيق العيب الكتلي التراكمي:** أُنشئ مسار بحث مستقل يعامل 0.016u كقيمة مرشحة لعيب كتلي تراكمي، لا كطوبة أو حد صندوق. أُعيد حساب تغير العيب المكافئ لطاقة الربط بين نظائر العنصر نفسه بفارق نيوترونين: 2,264 نافذة عبر 107 عناصر، متوسط 0.01681464u ووسيط 0.01644485u. هذه إشارة وصفية أولية وليست إثباتاً لثابت فيزيائي. أضيف سكربت مستقل لإعادة الإنتاج، ولم يُشغّل بعد ضمن GitHub Actions. لم تتغير ملفات main أو المراجع التاريخية.
 
 - [سجل إعادة التوجيه والنتائج](https://github.com/19REKo91/assistant-cloud-memory/blob/research/mass-defect-cumulative-016-2026-12-04/PROJECTS/nuclear-isotope-audit/notes/MASS_DEFECT_016_CUMULATIVE_REFRAME_2026-12-04.md)
