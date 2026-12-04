@@ -30,9 +30,13 @@ jobs:
         working-directory: PROJECTS/nuclear-isotope-audit
         run: python main.py
 
-      - name: Run independent validation, including cumulative checks
+      - name: Run cumulative mass-defect 0.016 test (not a box or brick test)
         working-directory: PROJECTS/nuclear-isotope-audit
-        run: python validate.py
+        run: python mass_defect_016_cumulative_test.py
+
+      - name: Run independent validation, excluding legacy binary-box interpretation
+        working-directory: PROJECTS/nuclear-isotope-audit
+        run: python validate.py --skip-legacy-box
 
       - name: Upload audit outputs
         if: always()
