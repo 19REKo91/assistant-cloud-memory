@@ -1,5 +1,17 @@
 # آخر تحديث
 
+**2026-12-04 — اختبار الفروق المزدوجة اكتمل بنجاح (#26):** على 1,973 نواة بداية مشتركة، وسيط (pp−nn) = -0.00323951u وفاصل bootstrap 95% [-0.00401064، -0.00257586]u؛ ووسيط (pn−pp) = +0.00254824u وفاصله [+0.00224732، +0.00296581]u. هذا يؤكد وجود اختلاف بين مسارات إضافة النوكليونات، لكنه لا يعزل أثر كولوم وحده. اكتمل GitHub Actions #26 بنجاح وأُرشفت النتائج. لم تتغير main ولم يُدمج الفرع.
+
+- [تشغيل GitHub Actions #26](https://github.com/19REKo91/assistant-cloud-memory/actions/runs/47335808791)
+- [التقرير الكامل](https://github.com/19REKo91/assistant-cloud-memory/blob/research/mass-defect-cumulative-016-2026-12-04/PROJECTS/nuclear-isotope-audit/outputs/report_ar_mass_defect_016_cumulative.md)
+- [الفروق المزدوجة وbootstrap](https://github.com/19REKo91/assistant-cloud-memory/blob/research/mass-defect-cumulative-016-2026-12-04/PROJECTS/nuclear-isotope-audit/outputs/mass_defect_matched_pair_differences.csv)
+- [مقارنة النوى الابتدائية المشتركة](https://github.com/19REKo91/assistant-cloud-memory/blob/research/mass-defect-cumulative-016-2026-12-04/PROJECTS/nuclear-isotope-audit/outputs/mass_defect_matched_pair_comparisons.csv)
+- [سجل الفرضية](https://github.com/19REKo91/assistant-cloud-memory/blob/research/mass-defect-cumulative-016-2026-12-04/PROJECTS/nuclear-isotope-audit/notes/MASS_DEFECT_016_CUMULATIVE_REFRAME_2026-12-04.md)
+
+---
+
+# آخر تحديث
+
 **2026-12-04 — توسيع اختبار العيب الكتلي إلى nn/pp/pn، تشغيل #25 ناجح:** أُضيفت مقارنة ثلاثة مسارات لإضافة زوج نوكليونات، ثم مقارنة مضبوطة على 1,973 نواة بداية مشتركة. في العينة المضبوطة: وسيط تغير العيب nn = 0.01584625u، وpp = 0.01219840u، وpn = 0.01544167u. بقي 0.016 قريباً في nn وpn، بينما pp أقل. هذا يتفق مع احتمال أثر التنافر الكولومي لكنه لا يعزل كولوم وحده. اكتمل GitHub Actions #25 بنجاح، وأُرشفت الملفات الجديدة. لم تتغير main ولم يُدمج الفرع.
 
 - [تشغيل GitHub Actions #25](https://github.com/19REKo91/assistant-cloud-memory/actions/runs/47335207041)
