@@ -14,6 +14,12 @@
 
 **الحالة:** تأسيس وبحث مفتوح؛ لا يحتوي معادلات أضلاع أو زوايا معتمدة، ولا يغيّر أي مرجع تاريخي.
 
+## 0.5. تدقيق النظائر النووية
+
+المسار: [`PROJECTS/nuclear-isotope-audit/`](./nuclear-isotope-audit/)
+
+- [اختبار العشوائية المشروطة لبواقي النظائر المتساوية A](./nuclear-isotope-audit/reports/2026-12-05_isobar-brick-conditional-randomization-results.md) — 9,999 محاكاة؛ لا دلالة لاصطفاف 0.008u أو 0.016u بعد تصحيح اختيار الشبكة.
+
 ## 1. إطار المثلث الكوني
 
 المسار: [`PROJECTS/triangle-framework/`](./triangle-framework/)
