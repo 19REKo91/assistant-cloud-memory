@@ -78,6 +78,9 @@
 
 ## 7. تدقيق النظائر النووية والطوبة والصندوق
 
+- [اختبار العشوائية المشروط لاصطفاف بواقي النظائر](./nuclear-isotope-audit/notebooks/isobar_brick_conditional_randomization.ipynb) — اختبار يحافظ على بنية كل مجموعة A ويقارن شبكتي 0.008u و0.016u؛ أُضيف دفتر التشغيل ولم تُسجّل نتيجة قبل التشغيل.
+
+
 المسار: [`PROJECTS/nuclear-isotope-audit/`](./nuclear-isotope-audit/)
 
 - [README.md](./nuclear-isotope-audit/README.md) — منهج تدقيق بيانات AME2020/NUBASE2020.
