@@ -52,7 +52,7 @@ def detrend(g):
     g["R_isobar"] = y - (intercept + slope * x)
     return g
 
-clean = clean.groupby("A", group_keys=False).apply(detrend, include_groups=True)
+clean = clean.groupby("A", group_keys=False).apply(detrend)
 
 # Test whether residuals align unusually closely with either grid.
 # Distance-to-grid is compared with a uniform-phase expectation b/4.
