@@ -102,3 +102,5 @@
 ## تحديث تدقيق النظائر — 2026-12-04
 
 - [اختبار اصطفاف الطوبة عبر انتقالات ألفا وبيتا](https://raw.githubusercontent.com/19REKo91/assistant-cloud-memory/main/PROJECTS/nuclear-isotope-audit/reports/2026-12-04_decay-transition-brick-grid-test.md) — فحص Q لكل انتقال وفصلها عن تغير عيب الكتلة، مع اختبار 0.008u و0.016u.
+
+| [`PROJECTS/nuclear-isotope-audit/reports/2026-12-05_ratio-42-58-composition-vs-mass-defect.md`](https://raw.githubusercontent.com/19REKo91/assistant-cloud-memory/main/PROJECTS/nuclear-isotope-audit/reports/2026-12-05_ratio-42-58-composition-vs-mass-defect.md) | اختبار 42%/58% بوصفهما حصتي البروتونات والنيوترونات، وفصلهما عن عيب الكتلة واختبار علاقتهما بالاستقرار | تدقيق النظائر والطوبة والصندوق |
