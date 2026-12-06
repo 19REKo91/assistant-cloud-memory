@@ -252,9 +252,9 @@ record_test(
 # ملاحظة: هذا هو الشرط كما ورد في النص المستلم؛ H-1 يحقق A = Z.
 record_test(
     np.all(np.isfinite(A))
-    and np.all(A > Z)
+    and np.all(A >= Z)
     and np.all(A == np.floor(A)),
-    "A values are valid integers greater than Z.",
+    "A values are valid integers greater than or equal to Z.",
     "Invalid A values."
 )
 
