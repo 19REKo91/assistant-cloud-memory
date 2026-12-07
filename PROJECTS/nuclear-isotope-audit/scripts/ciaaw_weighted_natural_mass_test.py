@@ -91,7 +91,13 @@ def main():
     # CIAAW groups all isotopes of an element inside multi-line A and abundance
     # cells. Split paired <br>-separated values instead of treating them as rows.
     raw_rows = []
+    dom_debug = []
     last_z = last_symbol = last_element = None
+    for row_index, tr in enumerate(table_rows[header_index + 1:], start=header_index + 1):
+        cells = tr.xpath("./th|./td")
+        dom_debug.append({"row_index":row_index,"cell_count":len(cells),"cells":" || ".join(" ".join(x.text_content().split()) for x in cells)})
+    pd.DataFrame(dom_debug).to_csv(out/"ciaaw_dom_row_diagnostics.csv", index=False)
+    Path(args.ciaaw_html).replace if False else None
     for tr in table_rows[header_index + 1:]:
         cells = tr.xpath("./th|./td")
         if not cells:
