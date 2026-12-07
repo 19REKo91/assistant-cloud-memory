@@ -1,0 +1,30 @@
+name: All-isotope Binary Box sensitivity audit
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "PROJECTS/nuclear-isotope-audit/scripts/all_isotopes_box_sensitivity_audit.py"
+      - ".github/workflows/all-isotopes-box-audit.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run all-isotope sensitivity audit
+        run: python PROJECTS/nuclear-isotope-audit/scripts/all_isotopes_box_sensitivity_audit.py
+      - name: Upload audit outputs
+        uses: actions/upload-artifact@v4
+        with:
+          name: all-isotopes-box-audit
+          path: PROJECTS/nuclear-isotope-audit/outputs/all_isotopes_box_audit/
+          if-no-files-found: error
