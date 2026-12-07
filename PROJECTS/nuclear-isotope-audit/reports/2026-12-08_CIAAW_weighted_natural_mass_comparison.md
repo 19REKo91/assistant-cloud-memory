@@ -96,6 +96,30 @@ Results:
 
 **Important limitation:** the calculation treats each isotope's published abundance interval as an independent bound and imposes only the sum-to-one condition. CIAAW abundance ranges may be correlated and the extreme combinations need not occur in real normal material. The resulting mass envelope is therefore a conservative mathematical sensitivity bound, not a claim that every endpoint combination is physically attainable. For Pb, the lower mathematical envelope extends slightly below the CIAAW standard atomic-weight interval; this is consistent with the relaxed, non-covariance-aware constraints and should not be read as a contradiction of CIAAW's evaluated interval.
 
+## Ga abundance-uncertainty sensitivity
+
+Ga has two representative isotope fractions:
+- Ga-69: 0.60108(50)
+- Ga-71: 0.39892(50)
+
+The two fractions sum to 1.00000. With only two isotope fractions and the sum fixed, their abundance errors are perfectly anticorrelated. Using the reported standard uncertainty (u(a)=0.00050):
+
+\[
+u(M_{\rm weighted})=|M_{71}-M_{69}|\,u(a)=0.0009996\,u
+\]
+
+| Quantity | Result |
+|---|---:|
+| Weighted mass | 69.723066 u |
+| Standard uncertainty from abundance | 0.0009996 u |
+| Approximate 95% interval (normal approximation) | 69.721107–69.725025 u |
+| Lower boundary of box 12 | 69.26336 u |
+| Distance from weighted mean to boundary | 0.459706 u |
+| Boundary distance in standard uncertainties | 459.9 |
+| Box unchanged across 1σ and approximate 95% interval | Yes |
+
+Thus the Ga crossing is not explained by the reported abundance uncertainty or rounding of the representative fractions. This focused calculation assumes the two-isotope sum constraint and does not propagate isotope-mass uncertainties. It does not establish any physical nuclear mechanism.
+
 ## Independent consistency check
 
 All 70 calculated weighted masses fall within the corresponding CIAAW 2024 standard atomic-weight uncertainty or interval. This is a strong check that the abundance rows, isotope-to-mass matching, and weighted-average arithmetic are internally consistent.
@@ -114,8 +138,8 @@ It is **not** an independent physical validation of the Binary Box model: the is
 
 - Script: `PROJECTS/nuclear-isotope-audit/scripts/ciaaw_weighted_natural_mass_test.py`
 - Workflow: `.github/workflows/ciaaw-weighted-natural-mass-test.yml`
-- Successful GitHub Actions run: https://github.com/19REKo91/assistant-cloud-memory/actions/runs/47948354954
-- Artifact: https://github.com/19REKo91/assistant-cloud-memory/actions/runs/47948354954/artifacts/16116912467
+- Successful GitHub Actions run: https://github.com/19REKo91/assistant-cloud-memory/actions/runs/47948741733
+- Artifact: https://github.com/19REKo91/assistant-cloud-memory/actions/runs/47948741733/artifacts/16117716827
 
 Primary outputs:
 - `ciaaw_raw_parsed_html_table.csv`
@@ -124,4 +148,5 @@ Primary outputs:
 - `ciaaw_weighted_mass_vs_standard_atomic_weight.csv`
 - `ciaaw_exclusions_and_ranges.csv`
 - `ciaaw_range_composition_box_sensitivity.csv`
+- `ga_weighted_mass_abundance_uncertainty_check.csv`
 - `report.md`
