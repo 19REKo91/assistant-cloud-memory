@@ -299,8 +299,8 @@ def main():
             raise RuntimeError("Grouped CV models did not use identical held-out rows.")
     metric_table = pd.DataFrame(metric_rows)
     metric_table.to_csv(out/"grouped_prediction_metrics.csv",index=False)
-    baseline_rmse = float(metric_table.loc[metric_table.model=="baseline","RMSE"].iloc[0])
-    full_label = "all_coordinates_plus_CZ" if "all_coordinates_plus_CZ" in predictions else "all_four_coordinates_and_box"
+    baseline_rmse = float(metric_table.loc[metric_table.model=="conventional_baseline","RMSE"].iloc[0])
+    full_label = "all_coordinates_plus_CZ" if "all_coordinates_plus_CZ" in predictions else "full_coordinates_and_box"
     full_rmse = float(metric_table.loc[metric_table.model==full_label,"RMSE"].iloc[0])
     gain = (baseline_rmse-full_rmse)/baseline_rmse*100
     pred_cols = ["Z","Symbol","A","N","Delta_binding_defect_u","P_prev","n_prev",
