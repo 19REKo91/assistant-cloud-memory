@@ -65,6 +65,7 @@ def main():
     args = ap.parse_args()
     out = Path(args.out_dir); out.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(args.ciaaw_html, out/"ciaaw_source.html")
+    shutil.copyfile(args.standard_weights_html, out/"ciaaw_standard_atomic_weights_2024.html")
 
     html = Path(args.ciaaw_html).read_text(encoding="utf-8", errors="replace")
     # CIAAW page HTML omits opening <tr> tags before some rowspan element groups.
@@ -296,6 +297,9 @@ def main():
         raise RuntimeError("Could not identify CIAAW 2024 standard atomic weights table.")
     standard_df = pd.DataFrame(standard_rows).drop_duplicates(subset=["Z"], keep="first")
     comparison = df.merge(standard_df, on="Z", how="left", suffixes=("", "_standard"))
+    if not comparison["standard_weight_status"].isin(["point","interval"]).all():
+        missing = comparison.loc[~comparison["standard_weight_status"].isin(["point","interval"]), ["Z","Symbol","standard_weight_raw","standard_weight_status"]]
+        raise RuntimeError(f"Missing/unparsed CIAAW standard weights for analyzed elements: {missing.to_dict('records')}")
     comparison["standard_weight_delta_u"] = comparison["weighted_natural_mass_u"] - comparison["standard_weight_value"]
     comparison["within_standard_weight_band"] = False
     point_mask = comparison["standard_weight_status"] == "point"
