@@ -342,9 +342,9 @@ def main():
     notes.append("Grouped Z-holdout prediction (signed Delta_binding_defect_u): "
                  f"{len(feature_sets)} ablation models; baseline RMSE={baseline_rmse:.9g} u; "
                  f"full model ({full_label}) RMSE={full_rmse:.9g} u; "
-                 f"RMSE reduction={gain:.3f}%. P is calculated from the previous isotope mass; "
-                 "P_comp and P_pi are included in the conventional baseline as deterministic composition/parity transforms; "
-                 "P_Z and the user Z bands are tested beyond conventional shell-distance features.")
+                 f"RMSE reduction={gain:.3f}%. The conventional baseline includes liquid-drop terms and the raw previous-isotope mass with polynomial/log transforms; "
+                 "P and box index are tested as a dyadic re-encoding of that same mass. P_comp and P_pi are included as deterministic composition/parity transforms; "
+                 "P_Z and user Z bands are tested beyond conventional shell-distance features.")
     semf_results = {}
     semf_rows = []
     for min_A in [20,50,80]:
@@ -376,7 +376,7 @@ def main():
     report += ["## Interpretation limits","",
       "- A successful v6.2 run proves only that the program executes and emits its expected files.",
       "- The SEMF comparison tests whether fixing the volume coefficient to b*c² predicts held-out Z as well as a freely fitted coefficient; it cannot prove a literal nuclear brick.",
-      "- The grouped prediction test holds out whole elements and uses lagged (previous-isotope) box features to reduce direct target leakage.",
+      "- The grouped prediction test holds out whole elements and matches lagged features to the explicit previous ground-state isotope. The conventional baseline includes raw previous mass and smooth polynomial/log transforms; an improvement from P and box index would indicate a useful dyadic representation, not independent new information, because those coordinates are a deterministic re-encoding of the previous mass.",
       "- The Z-boundary permutation test compares the user's fixed band widths against all 720 rearrangements.",
       "- C_Z is checked against the cumulative ratio defined in v6.2. It is not mathematically required to be monotonic: each new element can raise or lower a running weighted ratio. It is not, by itself, a measured mass defect or binding energy.",
       "- The isotope compilation is not an abundance-weighted sample; composition ratios here cannot establish a universal cosmic or nuclear 42/58 law.",
