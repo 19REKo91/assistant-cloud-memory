@@ -106,3 +106,5 @@
 | [`PROJECTS/nuclear-isotope-audit/reports/2026-12-05_ratio-42-58-composition-vs-mass-defect.md`](https://raw.githubusercontent.com/19REKo91/assistant-cloud-memory/main/PROJECTS/nuclear-isotope-audit/reports/2026-12-05_ratio-42-58-composition-vs-mass-defect.md) | اختبار 42%/58% بوصفهما حصتي البروتونات والنيوترونات، وفصلهما عن عيب الكتلة واختبار علاقتهما بالاستقرار | تدقيق النظائر والطوبة والصندوق |
 
 | [PROJECTS/nuclear-isotope-audit/reports/2026-12-05_ratio-stability-heldout-elements-test.md](https://raw.githubusercontent.com/19REKo91/assistant-cloud-memory/main/PROJECTS/nuclear-isotope-audit/reports/2026-12-05_ratio-stability-heldout-elements-test.md) | اختبار تنبؤي لـZ/A والاستقرار بعد ضبط A والزوجية والأعداد السحرية مع حجز العناصر كاملة | تدقيق النظائر والطوبة والصندوق |
+
+| [ISOTOPE_DATABASE_MASTER_MEMORY.md](https://raw.githubusercontent.com/19REKo91/assistant-cloud-memory/main/PROJECTS/nuclear-isotope-audit/ISOTOPE_DATABASE_MASTER_MEMORY.md) | الذاكرة الرئيسية لقاعدة بيانات النظائر: قواعد CIAAW/NUBASE/AME، حالة الدفعات Z=1–60، والتسليم التالي | تدقيق النظائر النووية |
