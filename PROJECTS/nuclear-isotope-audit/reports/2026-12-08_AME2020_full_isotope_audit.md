@@ -6,12 +6,14 @@ Scope: independent isotope-mass coverage and sensitivity audit; v6.2 source and 
 
 ## 1. Data source and scope
 
-The audit downloads the published AME2020 mass table, `mass_1.mas20`, from the IAEA Atomic Mass Data Center mirror:
+The audit downloads both published AME2020 and NUBASE2020 tables from the IAEA Atomic Mass Data Center mirror:
 
-- Source URL: https://www-nds.iaea.org/amdc/ame2020/mass_1.mas20.txt
-- Original Argonne reference page: https://www.anl.gov/phy/reference/ame-2020-mass1mas20
-- The source file identifies its fixed-width format, states that `#` marks estimated values and `*` marks non-calculable values, and identifies the AME2020 papers.
-- SHA-256 of the downloaded source: `e8599c6d7f724fac91934e59f1b9de8fb8f63e820f4b39456b790665ed2a3307`
+- AME2020 mass table: https://www-nds.iaea.org/amdc/ame2020/mass_1.mas20.txt
+- NUBASE2020 state table: https://www-nds.iaea.org/amdc/ame2020/nubase_4.mas20.txt
+- Original AME2020 reference page: https://www.anl.gov/phy/reference/ame-2020-mass1mas20
+- The AME file identifies its fixed-width format, states that `#` marks estimated values and `*` marks non-calculable values. NUBASE documents the ground-state index (i=0), isomer/level state indices, half-life, and decay fields.
+- AME2020 SHA-256: `e8599c6d7f724fac91934e59f1b9de8fb8f63e820f4b39456b790665ed2a3307`
+- NUBASE2020 SHA-256: `1585a5eea86c5e17e90307c7e6e786d060049c4039e392a261ff6db977df9859`
 
 The script includes every AME2020 table entry for Z=1–118 that has a numeric atomic mass. This is the full numeric mass-table coverage, not a claim to include every possible nuclide, every isomeric state, or nuclides outside the AME2020 evaluation.
 
@@ -27,6 +29,12 @@ The script includes every AME2020 table entry for Z=1–118 that has a numeric a
 | Masses marked estimated in the atomic-mass field (#) | 1,008 |
 | Rows with # somewhere in any AME field | 1,230 |
 | A range | 1–295 |
+| NUBASE2020 state records (Z=1–118) | 5,786 |
+| NUBASE ground-state records | 3,557 |
+| NUBASE non-ground-state records (isomers/levels/resonances/IAS) | 2,229 |
+| AME ground states matched to NUBASE ground states | 3,557 / 3,557 |
+| NUBASE ground states without AME numeric mass | 0 |
+| AME nuclides without NUBASE ground-state record | 0 |
 
 Important correction: the first parser version counted every `#` anywhere in an AME row as an estimated atomic mass. That was too broad because `#` can occur in other fields. The parser was corrected to classify the atomic mass from its own fields, and its estimated-mass flag agrees with the curated table on all 2,549 overlapping ground-state records (2,549/2,549).
 
@@ -55,13 +63,15 @@ The box calculation uses the v6.2 guard exactly: `floor(log2(M/b) + 1e-9)`, with
 
 The full audit produces 3,557 one-isotope substitution scenarios for C_Z, with 419,726 cumulative output rows. Each scenario replaces the v6.2 selected isotope for one element with one AME2020 nuclide and recomputes the cumulative C_Z sequence. It is a sensitivity experiment, not a claim that all isotopes of an element coexist in one atom or should be combined into one elemental mass.
 
-The v6.2 reference C_Z endpoint remains 41.97061598251149%.
+The v6.2 reference C_Z endpoint remains 41.97061598251149%. The full NUBASE2020 crosswalk confirms that every one of the 3,557 AME ground-state nuclides has exactly one matching NUBASE ground-state record; there are no duplicate ground-state keys or unmatched ground states.
 
-## 5. Stable-isotope subset available for cross-check
+## 5. Full NUBASE2020 ground-state crosswalk and stable isotopes
 
-NUBASE half-life labels were attached only where the full AME2020 table overlapped the existing curated ground-state table. In that overlap:
+The full NUBASE2020 table was parsed independently. Its 5,786 records contain 3,557 ground-state records and 2,229 non-ground-state records (isomers, levels, resonances and IAS as identified by NUBASE state coding). All 3,557 NUBASE ground-state keys match the 3,557 numeric AME2020 ground-state mass rows, with no duplicates and no unmatched records. The non-ground-state records are preserved separately in the state inventory; they are not assigned the AME ground-state mass.
 
-- 253 nuclide rows are labeled stable.
+Across the complete AME–NUBASE ground-state crosswalk:
+
+- 253 nuclide rows are labeled stable by NUBASE2020.
 - They cover 80 elements.
 - Six elements have stable isotopes spanning more than one binary box:
 
@@ -74,7 +84,7 @@ NUBASE half-life labels were attached only where the full AME2020 table overlapp
 | Ga | 2 | 11, 12 |
 | Ce | 4 | 12, 13 |
 
-This stable-only result is limited to the NUBASE labels present in the 2,549-record curated overlap. It is not yet a full NUBASE2020-wide stability crosswalk.
+This is now a full NUBASE2020 ground-state stability crosswalk for the AME2020 mass-table coverage, not merely the previous 2,549-record curated subset.
 
 ## 6. Interpretation
 
@@ -82,13 +92,14 @@ The data expansion from 2,549 to 3,557 numeric AME2020 entries is successful and
 
 The new results confirm that isotope choice can change an element's box index: 56 elements span multiple boxes across the included AME2020 nuclides. That is a demonstrated sensitivity of the mass-position representation, not by itself evidence that the model is wrong or that the box boundaries have a physical causal meaning.
 
-The next separate check should bring in the full NUBASE2020 table, cross-match its ground-state records, and keep isomeric states distinct. Estimated AME masses should also remain visibly separated from experimental masses in any scientific interpretation.
+The AME2020–NUBASE2020 ground-state crosswalk is complete. A separate future branch may calculate approximate isomeric masses from NUBASE excitation energies, but those must remain distinct from ground-state atomic masses and must not be silently mixed into the present isotope-position analysis. Estimated AME masses should remain visibly separated from experimental masses in any scientific interpretation.
 
 ## 7. Reproducibility
 
-- Audit script: https://github.com/19REKo91/assistant-cloud-memory/blob/main/PROJECTS/nuclear-isotope-audit/scripts/ame2020_full_isotope_box_audit.py
+- AME2020 audit script: https://github.com/19REKo91/assistant-cloud-memory/blob/main/PROJECTS/nuclear-isotope-audit/scripts/ame2020_full_isotope_box_audit.py
+- NUBASE2020 crosswalk script: https://github.com/19REKo91/assistant-cloud-memory/blob/main/PROJECTS/nuclear-isotope-audit/scripts/nubase2020_full_ground_state_crosswalk.py
 - GitHub Actions workflow: https://github.com/19REKo91/assistant-cloud-memory/blob/main/.github/workflows/ame2020-full-isotope-box-audit.yml
-- Successful run: https://github.com/19REKo91/assistant-cloud-memory/actions/runs/47942373445
-- Artifact: https://github.com/19REKo91/assistant-cloud-memory/actions/runs/47942373445/artifacts/16115596319
+- Successful combined run: https://github.com/19REKo91/assistant-cloud-memory/actions/runs/47942678030
+- Artifact: https://github.com/19REKo91/assistant-cloud-memory/actions/runs/47942678030/artifacts/16114621906
 
 The artifact contains the exact downloaded AME2020 source file, full nuclide positions, element sensitivity summary, selected-isotope reconciliation, C_Z substitution table, excluded-row report, and machine-readable summary.
