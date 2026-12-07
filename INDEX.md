@@ -108,3 +108,9 @@
 | [PROJECTS/nuclear-isotope-audit/reports/2026-12-05_ratio-stability-heldout-elements-test.md](https://raw.githubusercontent.com/19REKo91/assistant-cloud-memory/main/PROJECTS/nuclear-isotope-audit/reports/2026-12-05_ratio-stability-heldout-elements-test.md) | اختبار تنبؤي لـZ/A والاستقرار بعد ضبط A والزوجية والأعداد السحرية مع حجز العناصر كاملة | تدقيق النظائر والطوبة والصندوق |
 
 | [ISOTOPE_DATABASE_MASTER_MEMORY.md](https://raw.githubusercontent.com/19REKo91/assistant-cloud-memory/main/PROJECTS/nuclear-isotope-audit/ISOTOPE_DATABASE_MASTER_MEMORY.md) | الذاكرة الرئيسية لقاعدة بيانات النظائر: قواعد CIAAW/NUBASE/AME، حالة الدفعات Z=1–60، والتسليم التالي | تدقيق النظائر النووية |
+
+
+## تدقيق CIAAW 2024 — Z=41–60
+
+- [تقرير CIAAW 2024 Z=41–60](https://raw.githubusercontent.com/19REKo91/assistant-cloud-memory/main/PROJECTS/nuclear-isotope-audit/reports/2026-12-07_CIAAW_2024_Z41-60_audit.md) — 86 سجلاً عبر 19 عنصراً، مع العلامات والاختيارات وتوثيق الفروق.
+- [الذاكرة الرئيسية لقاعدة بيانات النظائر](https://raw.githubusercontent.com/19REKo91/assistant-cloud-memory/main/PROJECTS/nuclear-isotope-audit/ISOTOPE_DATABASE_MASTER_MEMORY.md) — قواعد الاستئناف وحالة جميع الدفعات.
