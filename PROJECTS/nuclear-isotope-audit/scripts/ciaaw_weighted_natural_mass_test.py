@@ -417,6 +417,50 @@ def main():
     ga_uncertainty_df = pd.DataFrame(ga_uncertainty_rows)
     ga_uncertainty_df.to_csv(out/"ga_weighted_mass_abundance_uncertainty_check.csv", index=False)
 
+    # Conservative component-wise ±1 standard-uncertainty envelope for all
+    # point-valued multi-isotope elements with a reported uncertainty per isotope.
+    point_uncertainty_rows = []
+    for z, info in sorted(element_rows.items()):
+        items = info["items"]
+        if info["has_range"] or info.get("has_missing_mass", False) or len(items) < 2:
+            continue
+        if any(x["abundance_unc"] is None for x in items):
+            continue
+        lows = [max(0.0, x["abundance"]-x["abundance_unc"]) for x in items]
+        highs = [min(1.0, x["abundance"]+x["abundance_unc"]) for x in items]
+        low_sum, high_sum = sum(lows), sum(highs)
+        if low_sum > 1.0+1e-12 or high_sum < 1.0-1e-12:
+            point_uncertainty_rows.append({"Z":z,"Symbol":info["symbol"],"isotope_count":len(items),
+                "sum_lower_bounds":low_sum,"sum_upper_bounds":high_sum,"status":"infeasible_bounds"})
+            continue
+
+        def point_extremal_mass(order):
+            fractions = lows.copy()
+            remaining = max(0.0, 1.0-low_sum)
+            for idx in order:
+                add = min(remaining, highs[idx]-lows[idx])
+                fractions[idx] += add
+                remaining -= add
+            if remaining > 1e-10:
+                raise RuntimeError(f"Could not satisfy ±1σ abundance envelope for Z={z}")
+            return sum(frac*item["isotope_mass_u"] for frac,item in zip(fractions,items))
+
+        min_mass = point_extremal_mass(sorted(range(len(items)),key=lambda i:items[i]["isotope_mass_u"]))
+        max_mass = point_extremal_mass(sorted(range(len(items)),key=lambda i:items[i]["isotope_mass_u"],reverse=True))
+        n_min,_,_,p_min = box(min_mass)
+        n_max,_,_,p_max = box(max_mass)
+        base = df.loc[df["Z"]==z].iloc[0]
+        point_uncertainty_rows.append({
+            "Z":z,"Symbol":info["symbol"],"isotope_count":len(items),
+            "sum_lower_bounds":low_sum,"sum_upper_bounds":high_sum,
+            "weighted_mass_min_u":min_mass,"weighted_mass_max_u":max_mass,
+            "box_n_min":n_min,"box_n_max":n_max,"box_stable":n_min==n_max,
+            "base_weighted_box_n":int(base["weighted_box_n"]),
+            "P_at_min_pct":p_min,"P_at_max_pct":p_max,"status":"ok"
+        })
+    point_uncertainty_df = pd.DataFrame(point_uncertainty_rows)
+    point_uncertainty_df.to_csv(out/"ciaaw_point_abundance_1sigma_envelope_box_sensitivity.csv",index=False)
+
     lines=[
       "# CIAAW 2024 weighted natural mass vs isotope-level Binary Box comparison",
       "",
@@ -440,6 +484,8 @@ def main():
       f"- Range-valued elements with feasible mass envelopes: {int((range_df['status']=='ok').sum()) if len(range_df) else 0}.",
       f"- Range-valued elements whose feasible mass envelope crosses a box boundary: {int((~range_df.loc[range_df['status']=='ok','box_stable']).sum()) if len(range_df) else 0}.",
       f"- Ga abundance-uncertainty propagation: {'completed' if len(ga_uncertainty_df)==1 else 'not available'}.",
+      f"- Point-valued elements with all isotope uncertainties tested in a ±1σ envelope: {int((point_uncertainty_df['status']=='ok').sum()) if len(point_uncertainty_df) else 0}.",
+      f"- Point-valued ±1σ envelopes crossing a box boundary: {int((~point_uncertainty_df.loc[point_uncertainty_df['status']=='ok','box_stable']).sum()) if len(point_uncertainty_df) else 0}.",
       "",
       "## Interpretation limits",
       "This is a descriptive sensitivity comparison of two mass representations, not a test that the weighted mass is a physical isotope or a new nuclear state. A different box assignment, if present, reflects the weighted average crossing a mathematical boundary. It does not by itself establish a nuclear mechanism.",
