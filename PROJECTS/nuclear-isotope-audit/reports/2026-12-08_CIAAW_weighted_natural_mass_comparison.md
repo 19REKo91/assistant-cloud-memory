@@ -146,6 +146,12 @@ It is **not** an independent physical validation of the Binary Box model: the is
 4. A box difference between a weighted atomic mass and one isotope mass is a mathematical boundary crossing. It does not by itself identify a nuclear mechanism or establish a new isotope-level physical state.
 5. The result does not alter or recalibrate the reference value (b), and it does not modify the v6.2 reference equations.
 
+## Method note on missing abundance correlations
+
+The remaining uncertainty limitation is substantive, not merely a missing column in the CIAAW table. The `CIAAWconsensus` package documentation states that for elements with four or more isotopes, the uncertainty of isotope ratios cannot be uniquely inferred from marginal abundance values and their standard uncertainties alone when correlations are unknown; its method uses Monte Carlo mapping of possible correlations. See the [package reference manual](https://cran.r-project.org/web/packages/CIAAWconsensus/refman/CIAAWconsensus.html) and its [abundances-to-ratios method](https://cran.r-project.org/web/packages/CIAAWconsensus/CIAAWconsensus.pdf).
+
+This is a methodological reference only. The package's documented default mass data are historical (e.g. 2016), so it has **not** been treated as a direct covariance dataset for the CIAAW 2024 table in this audit. CIAAW's [historical abundance page](https://www.ciaaw.org/historical-isotopic-abundances.htm) confirms that representative abundances and their uncertainties are intended to be consistent with standard atomic weights and their uncertainties.
+
 ## Reproducibility
 
 - Script: `PROJECTS/nuclear-isotope-audit/scripts/ciaaw_weighted_natural_mass_test.py`
