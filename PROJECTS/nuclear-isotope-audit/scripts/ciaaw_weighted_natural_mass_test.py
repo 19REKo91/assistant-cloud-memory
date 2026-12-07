@@ -53,10 +53,12 @@ def main():
     target_table = None
     header_index = None
     header_values = None
+    table_rows = []
     for candidate in document.xpath("//table"):
         candidate_rows = candidate.xpath(".//tr")
         for idx, tr in enumerate(candidate_rows):
-            vals = [" ".join(x.text_content().split()) for x in tr.xpath("./th|./td")]
+            cells = tr.xpath("./th|./td")
+            vals = [" ".join(x.text_content().split()) for x in cells]
             normalized = [clean(x).lower() for x in vals]
             if ("z" in normalized and "e" in normalized and "element" in normalized
                     and "a" in normalized
@@ -64,55 +66,58 @@ def main():
                 target_table = candidate
                 header_index = idx
                 header_values = vals
+                table_rows = candidate_rows
                 break
         if target_table is not None:
             break
     if target_table is None:
         raise RuntimeError("Could not locate CIAAW 2024 isotope-composition table in HTML.")
 
-    # Expand HTML rowspans explicitly. pandas.read_html had shifted isotope rows
-    # after several merged cells, assigning isotope A values to the Z column.
+    def cell_lines(cell):
+        parts = []
+        def walk(node):
+            if node.text:
+                parts.append(node.text)
+            for child in node:
+                if str(child.tag).lower() == "br":
+                    parts.append("\\n")
+                else:
+                    walk(child)
+                if child.tail:
+                    parts.append(child.tail)
+        walk(cell)
+        return [clean(x) for x in "".join(parts).splitlines() if clean(x)]
+
+    # CIAAW groups all isotopes of an element inside multi-line A and abundance
+    # cells. Split paired <br>-separated values instead of treating them as rows.
     raw_rows = []
-    pending = {}
-    table_rows = target_table.xpath(".//tr")
     for tr in table_rows[header_index + 1:]:
         cells = tr.xpath("./th|./td")
         if not cells:
             continue
-        row_texts = [" ".join(x.text_content().split()) for x in cells]
-        if [clean(x).lower() for x in row_texts] == [clean(x).lower() for x in header_values]:
-            break
-        row = []
-        cell_index = 0
-        col_index = 0
-        while cell_index < len(cells) or col_index in pending:
-            if col_index in pending:
-                value, remaining = pending[col_index]
-                row.append(value)
-                remaining -= 1
-                if remaining > 0:
-                    pending[col_index] = (value, remaining)
-                else:
-                    del pending[col_index]
-                col_index += 1
-                continue
-            if cell_index >= len(cells):
-                break
-            cell = cells[cell_index]
-            value = " ".join(cell.text_content().split())
-            rowspan = int(cell.get("rowspan", "1") or "1")
-            colspan = int(cell.get("colspan", "1") or "1")
-            for offset in range(colspan):
-                row.append(value)
-                if rowspan > 1:
-                    pending[col_index + offset] = (value, rowspan - 1)
-            col_index += colspan
-            cell_index += 1
-        if len(row) >= 5:
-            raw_rows.append(row[:len(header_values)])
-    table = pd.DataFrame(raw_rows, columns=header_values)
+        cell_values = [cell_lines(cell) for cell in cells]
+        if len(cell_values) < 5:
+            continue
+        z_values = cell_values[0]
+        e_values = cell_values[1]
+        element_values = cell_values[2]
+        a_values = cell_values[3]
+        abundance_values = cell_values[4]
+        notes_values = cell_values[5] if len(cell_values) > 5 else []
+        if not a_values or not abundance_values:
+            continue
+        z = z_values[0] if z_values else ""
+        symbol = e_values[0] if e_values else ""
+        element = element_values[0] if element_values else ""
+        count = max(len(a_values), len(abundance_values))
+        for i in range(count):
+            a = a_values[i] if i < len(a_values) else ""
+            abundance = abundance_values[i] if i < len(abundance_values) else ""
+            note = notes_values[0] if notes_values else ""
+            raw_rows.append([z, symbol, element, a, abundance, note])
+    table = pd.DataFrame(raw_rows, columns=["Z","E","Element","A","Representative isotopic composition","Notes"])
     table.to_csv(out/"ciaaw_raw_parsed_html_table.csv", index=False)
-    print(f"CIAAW HTML rows after rowspan expansion={len(table)} columns={list(table.columns)}")
+    print(f"CIAAW expanded isotope records={len(table)}; distinct element headers={table['Z'].nunique()}")
     print("CIAAW raw sample head:")
     print(table.head(40).to_string(index=False))
     print("CIAAW raw sample tail:")
