@@ -27,8 +27,8 @@ jobs:
             "https://www-nds.iaea.org/amdc/ame2020/mass_1.mas20.txt" \
             --output data/mass_1.mas20.txt
           test -s data/mass_1.mas20.txt
-          curl --fail --location --retry 3 \\
-            "https://www-nds.iaea.org/amdc/ame2020/nubase_4.mas20.txt" \\
+          curl --fail --location --retry 3 \
+            "https://www-nds.iaea.org/amdc/ame2020/nubase_4.mas20.txt" \
             --output data/nubase_4.mas20.txt
           test -s data/nubase_4.mas20.txt
           sha256sum data/mass_1.mas20.txt data/nubase_4.mas20.txt
@@ -43,9 +43,9 @@ jobs:
 
       - name: Crosswalk full NUBASE2020 states
         run: |
-          python PROJECTS/nuclear-isotope-audit/scripts/nubase2020_full_ground_state_crosswalk.py \\
-            --nubase-file data/nubase_4.mas20.txt \\
-            --ame-csv PROJECTS/nuclear-isotope-audit/outputs/ame2020_full_isotope_audit/ame2020_all_nuclide_box_positions.csv \\
+          python PROJECTS/nuclear-isotope-audit/scripts/nubase2020_full_ground_state_crosswalk.py \
+            --nubase-file data/nubase_4.mas20.txt \
+            --ame-csv PROJECTS/nuclear-isotope-audit/outputs/ame2020_full_isotope_audit/ame2020_all_nuclide_box_positions.csv \
             --out-dir PROJECTS/nuclear-isotope-audit/outputs/ame2020_full_isotope_audit
 
       - name: Upload full AME2020 audit
