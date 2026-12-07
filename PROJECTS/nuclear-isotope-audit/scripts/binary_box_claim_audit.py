@@ -89,35 +89,70 @@ def audit_v62(path):
     return d, checks
 
 def prepare_transitions(raw):
-    required = ["Z","A","N","AME_atomic_mass_u","Delta_N_from_previous",
-                "Has_previous_isotope","Delta_binding_defect_u","AME_match",
-                "AME_mass_excess_estimated","Ground_state_candidate"]
+    required = ["Z","A","N","Symbol","Previous_N","Previous_A","Delta_N_from_previous",
+                "Has_previous_isotope","Delta_binding_defect_u","AME_atomic_mass_u",
+                "AME_match","AME_mass_excess_estimated","Ground_state_candidate"]
     miss = [c for c in required if c not in raw]
     if miss: raise KeyError("Dataset missing columns: " + repr(miss))
-    d = raw.sort_values(["Z","N"]).copy()
-    d["M_prev"] = d.groupby("Z")["AME_atomic_mass_u"].shift(1)
-    d["N_prev"] = d.groupby("Z")["N"].shift(1)
-    d["A_prev"] = d.groupby("Z")["A"].shift(1)
-    # Predict the next observed transition using previous-isotope box features only.
+
+    # First restrict to the approved ground-state, AME-matched records.
+    # Only then build the isotope lookup, so excited-state rows cannot become
+    # the apparent predecessor of a ground-state isotope.
+    d = raw.copy()
+    for col in ["Z","A","N","Previous_N","Previous_A","AME_atomic_mass_u",
+                "Delta_N_from_previous","Delta_binding_defect_u"]:
+        d[col] = pd.to_numeric(d[col], errors="coerce")
+    eligible = d[
+        d.AME_match.astype(bool)
+        & (~d.AME_mass_excess_estimated.astype(bool))
+        & d.Ground_state_candidate.astype(bool)
+        & (d.Z <= 104)
+    ].copy()
+
+    previous = eligible[["Z","N","A","AME_atomic_mass_u"]].copy()
+    if previous.duplicated(["Z","N"]).any():
+        duplicates = previous.loc[previous.duplicated(["Z","N"], keep=False), ["Z","N"]]
+        raise ValueError("Multiple eligible ground-state mass records for (Z,N): "
+                         + repr(duplicates.head(10).to_dict("records")))
+    previous = previous.rename(columns={
+        "N":"N_prev_lookup", "A":"A_prev_lookup", "AME_atomic_mass_u":"M_prev"
+    })
+
+    d = eligible.merge(
+        previous,
+        left_on=["Z","Previous_N"],
+        right_on=["Z","N_prev_lookup"],
+        how="left",
+        validate="many_to_one"
+    )
+    d["N_prev"] = d["Previous_N"]
+    d["A_prev"] = d["Previous_A"]
+    keep = (
+        (d.Delta_N_from_previous == 1)
+        & d.Has_previous_isotope.astype(bool)
+        & np.isfinite(d.Delta_binding_defect_u)
+        & np.isfinite(d.M_prev)
+        & np.isfinite(d.N_prev)
+        & np.isfinite(d.A_prev)
+    )
+    d = d.loc[keep].copy()
+
+    # Every box feature is computed from the explicitly matched previous isotope.
     d["n_prev"] = np.floor(np.log2(d.M_prev / B))
     d["L_prev"] = B * 2.0**d.n_prev
     d["P_prev"] = 100*(d.M_prev-d.L_prev)/d.L_prev
     d["Pcomp_prev"] = 100*d.Z/d.A_prev
     d["Ppi_prev"] = np.where(d.N_prev % 2 == 0, 1.0, -1.0)
-    d["dNmagic_prev"] = magic_dist(d.N_prev.fillna(0), MAGIC_N)
+    d["dNmagic_prev"] = magic_dist(d.N_prev, MAGIC_N)
     d["dZmagic"] = magic_dist(d.Z, MAGIC_Z)
     nearest_z_magic = np.array([min(MAGIC_Z, key=lambda m: (abs(float(z)-m), m)) for z in d.Z], dtype=float)
-    d["PZ_prev"] = 100.0 * (d.Z - nearest_z_magic) / nearest_z_magic
+    d["PZ_prev"] = 100.0*(d.Z-nearest_z_magic)/nearest_z_magic
     d["Z_band"] = np.select([d.Z<=4,d.Z<=9,d.Z<=17,d.Z<=30,d.Z<=54,d.Z<=104],
                             [1,2,3,4,5,6], default=0)
-    ok = ((d.Delta_N_from_previous == 1) & d.Has_previous_isotope.astype(bool)
-          & d.AME_match.astype(bool) & (~d.AME_mass_excess_estimated.astype(bool))
-          & d.Ground_state_candidate.astype(bool) & (d.Z<=104)
-          & np.isfinite(d.Delta_binding_defect_u) & np.isfinite(d.M_prev))
-    d = d.loc[ok].copy()
     d["Z_even"] = (d.Z%2==0).astype(float)
     d["N_even"] = (d.N%2==0).astype(float)
     d["A_even"] = (d.A%2==0).astype(float)
+
     base = ["Z","N","A","N_prev","A_prev","Z_even","N_even","A_even","dNmagic_prev","dZmagic"]
     feature_sets = {
         "baseline": base,
