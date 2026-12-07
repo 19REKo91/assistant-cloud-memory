@@ -61,6 +61,9 @@ def main():
     # CIAAW splits the long isotope table into several HTML tables; combine all parts.
     table = pd.concat(matching_tables, ignore_index=True)
     print(f"CIAAW tables={len(matching_tables)} rows={len(table)} columns={list(table.columns)}")
+    table.to_csv(out/"ciaaw_raw_parsed_html_table.csv", index=False)
+    print("CIAAW raw sample head:")
+    print(table.head(40).to_string(index=False))
     print("CIAAW raw sample tail:")
     print(table.tail(12).to_string(index=False))
 
@@ -173,7 +176,7 @@ def main():
       "",
       "## Results",
       f"- CIAAW parsed HTML table segments: {len(matching_tables)}; combined rows: {len(table)}.",
-      f"- Distinct CIAAW Z values after forward-fill: {table['Z_num'].nunique()}.",
+      f"- Distinct CIAAW elements with usable point-valued compositions: {df['Z'].nunique()}.",
       f"- Elements with point-valued compositions and complete AME isotope masses: {len(df)}.",
       f"- Elements with weighted mass in same binary box as most-abundant isotope: {int(df['same_box_as_major'].sum()) if len(df) else 0}.",
       f"- Elements with different box number: {int((~df['same_box_as_major']).sum()) if len(df) else 0}.",
