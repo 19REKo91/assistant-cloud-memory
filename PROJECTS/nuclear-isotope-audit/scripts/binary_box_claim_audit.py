@@ -105,6 +105,8 @@ def prepare_transitions(raw):
     d["Ppi_prev"] = np.where(d.N_prev % 2 == 0, 1.0, -1.0)
     d["dNmagic_prev"] = magic_dist(d.N_prev.fillna(0), MAGIC_N)
     d["dZmagic"] = magic_dist(d.Z, MAGIC_Z)
+    nearest_z_magic = np.array([min(MAGIC_Z, key=lambda m: (abs(float(z)-m), m)) for z in d.Z], dtype=float)
+    d["PZ_prev"] = 100.0 * (d.Z - nearest_z_magic) / nearest_z_magic
     d["Z_band"] = np.select([d.Z<=4,d.Z<=9,d.Z<=17,d.Z<=30,d.Z<=54,d.Z<=104],
                             [1,2,3,4,5,6], default=0)
     ok = ((d.Delta_N_from_previous == 1) & d.Has_previous_isotope.astype(bool)
@@ -116,7 +118,7 @@ def prepare_transitions(raw):
     d["N_even"] = (d.N%2==0).astype(float)
     d["A_even"] = (d.A%2==0).astype(float)
     base = ["Z","N","A","N_prev","A_prev","Z_even","N_even","A_even","dNmagic_prev","dZmagic"]
-    extra = base + ["P_prev","n_prev","Pcomp_prev","Ppi_prev","Z_band"]
+    extra = base + ["P_prev","n_prev","Pcomp_prev","PZ_prev","Ppi_prev","Z_band"]
     return d, base, extra
 
 def grouped_ridge(d, features, folds):
@@ -225,7 +227,7 @@ def main():
     gain = (m0["RMSE"]-m1["RMSE"])/m0["RMSE"]*100
     pd.DataFrame([m0|{"model":"baseline"},m1|{"model":"baseline + lagged box features"}]).to_csv(
         out/"grouped_prediction_metrics.csv",index=False)
-    pred = trans[["Z","Symbol","A","N","Delta_binding_defect_u","P_prev","n_prev","Pcomp_prev","Z_band"]].copy()
+    pred = trans[["Z","Symbol","A","N","Delta_binding_defect_u","P_prev","n_prev","Pcomp_prev","PZ_prev","Ppi_prev","Z_band"]].copy()
     pred["pred_baseline"],pred["pred_box_augmented"] = p0,p1
     pred.to_csv(out/"grouped_prediction_rows.csv",index=False)
     notes.append("Grouped Z-holdout prediction (signed Delta_binding_defect_u): "
