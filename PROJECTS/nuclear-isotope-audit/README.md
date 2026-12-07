@@ -224,3 +224,10 @@ python main.py
 - [سكربت تحليل العبور](./scripts/analyze_box_crossings.py) — يعيد إنتاج الجداول والملخصات من مخرجات AME/NUBASE.
 - [التشغيل الناجح الكامل](https://github.com/19REKo91/assistant-cloud-memory/actions/runs/47943782613) — Artifact ID 16115417168.
 
+
+## اختبارات متابعة إضافية — 2026-12-08
+
+- [اختبار طور حدود الصندوق](./reports/2026-12-08_box_boundary_phase_null_test.md) — مسح دقيق للطور من 0 إلى 1 مع تثبيت كتل النظائر؛ لم يظهر أن الطور الحالي يعطي نمط عبور غير عادي.
+- [تدقيق الحالات غير الأرضية في NUBASE2020](./reports/2026-12-08_NUBASE2020_non_ground_state_box_audit.md) — 2,213 حالة غير أرضية ذات فائض كتلة رقمي؛ لم يتغير رقم الصندوق n لأي منها مقارنة بالحالة الأرضية للنظير نفسه.
+- [كود اختبار الطور](./scripts/box_boundary_phase_null_test.py) و[كود تدقيق الحالات غير الأرضية](./scripts/nubase_excited_state_box_audit.py).
+
