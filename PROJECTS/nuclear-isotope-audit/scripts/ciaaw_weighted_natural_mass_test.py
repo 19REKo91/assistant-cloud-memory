@@ -10,6 +10,7 @@ import argparse, math, re
 from io import StringIO
 from pathlib import Path
 import pandas as pd
+from lxml import html as lxml_html
 
 B = 0.01691
 
@@ -48,20 +49,70 @@ def main():
     out = Path(args.out_dir); out.mkdir(parents=True, exist_ok=True)
 
     html = Path(args.ciaaw_html).read_text(encoding="utf-8", errors="replace")
-    tables = pd.read_html(StringIO(html))
-    matching_tables = []
-    for t in tables:
-        cols = [clean(c).lower() for c in t.columns]
-        if any("representativeisotopiccomposition" in c for c in cols) and any(c == "z" for c in cols):
-            part = t.copy()
-            part.columns = [clean(c) for c in part.columns]
-            matching_tables.append(part)
-    if not matching_tables:
-        raise RuntimeError("Could not identify CIAAW isotopic-composition tables.")
-    # CIAAW splits the long isotope table into several HTML tables; combine all parts.
-    table = pd.concat(matching_tables, ignore_index=True)
-    print(f"CIAAW tables={len(matching_tables)} rows={len(table)} columns={list(table.columns)}")
+    document = lxml_html.fromstring(html)
+    target_table = None
+    header_index = None
+    header_values = None
+    for candidate in document.xpath("//table"):
+        candidate_rows = candidate.xpath(".//tr")
+        for idx, tr in enumerate(candidate_rows):
+            vals = [" ".join(x.text_content().split()) for x in tr.xpath("./th|./td")]
+            normalized = [clean(x).lower() for x in vals]
+            if ("z" in normalized and "e" in normalized and "element" in normalized
+                    and "a" in normalized
+                    and any("representativeisotopiccomposition" in x for x in normalized)):
+                target_table = candidate
+                header_index = idx
+                header_values = vals
+                break
+        if target_table is not None:
+            break
+    if target_table is None:
+        raise RuntimeError("Could not locate CIAAW 2024 isotope-composition table in HTML.")
+
+    # Expand HTML rowspans explicitly. pandas.read_html had shifted isotope rows
+    # after several merged cells, assigning isotope A values to the Z column.
+    raw_rows = []
+    pending = {}
+    table_rows = target_table.xpath(".//tr")
+    for tr in table_rows[header_index + 1:]:
+        cells = tr.xpath("./th|./td")
+        if not cells:
+            continue
+        row_texts = [" ".join(x.text_content().split()) for x in cells]
+        if [clean(x).lower() for x in row_texts] == [clean(x).lower() for x in header_values]:
+            break
+        row = []
+        cell_index = 0
+        col_index = 0
+        while cell_index < len(cells) or col_index in pending:
+            if col_index in pending:
+                value, remaining = pending[col_index]
+                row.append(value)
+                remaining -= 1
+                if remaining > 0:
+                    pending[col_index] = (value, remaining)
+                else:
+                    del pending[col_index]
+                col_index += 1
+                continue
+            if cell_index >= len(cells):
+                break
+            cell = cells[cell_index]
+            value = " ".join(cell.text_content().split())
+            rowspan = int(cell.get("rowspan", "1") or "1")
+            colspan = int(cell.get("colspan", "1") or "1")
+            for offset in range(colspan):
+                row.append(value)
+                if rowspan > 1:
+                    pending[col_index + offset] = (value, rowspan - 1)
+            col_index += colspan
+            cell_index += 1
+        if len(row) >= 5:
+            raw_rows.append(row[:len(header_values)])
+    table = pd.DataFrame(raw_rows, columns=header_values)
     table.to_csv(out/"ciaaw_raw_parsed_html_table.csv", index=False)
+    print(f"CIAAW HTML rows after rowspan expansion={len(table)} columns={list(table.columns)}")
     print("CIAAW raw sample head:")
     print(table.head(40).to_string(index=False))
     print("CIAAW raw sample tail:")
