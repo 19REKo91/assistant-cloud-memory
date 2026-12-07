@@ -158,12 +158,13 @@ def prepare_transitions(raw):
     d["A_surface"] = d.A**(2.0/3.0)
     d["Coulomb_term"] = d.Z*(d.Z-1.0)/d.A**(1.0/3.0)
     d["Asymmetry_term"] = (d.A-2.0*d.Z)**2/d.A
+    d["M_prev_sq"] = d.M_prev**2
     pair_sign = np.where((d.Z%2==0)&(d.N%2==0),1.0,
                          np.where((d.Z%2==1)&(d.N%2==1),-1.0,0.0))
     d["Pairing_term"] = pair_sign*d.A**(-0.75)
 
     linear_base = ["Z","N","A","N_prev","A_prev","Z_even","N_even","A_even","dNmagic_prev","dZmagic"]
-    base = linear_base + ["Pcomp_prev","Ppi_prev","A_surface","Coulomb_term","Asymmetry_term","Pairing_term"]
+    base = linear_base + ["Pcomp_prev","Ppi_prev","A_surface","Coulomb_term","Asymmetry_term","Pairing_term","M_prev","M_prev_sq"]
     feature_sets = {
         "linear_baseline": linear_base,
         "conventional_baseline": base,
@@ -195,6 +196,23 @@ def grouped_ridge(d, features, folds):
         pred[te] = xv@beta + ym
     valid = np.isfinite(pred)
     return metrics("model", y[valid], pred[valid]), pred, valid
+
+def prepare_boundary_frame(raw):
+    # Reproduce the original clean adjacent-step subset without requiring
+    # a separately available predecessor mass.
+    d = raw.copy()
+    for col in ["Z","Delta_N_from_previous","Delta_binding_defect_u"]:
+        d[col] = pd.to_numeric(d[col], errors="coerce")
+    keep = (
+        (d.Delta_N_from_previous == 1)
+        & d.Has_previous_isotope.astype(bool)
+        & d.AME_match.astype(bool)
+        & (~d.AME_mass_excess_estimated.astype(bool))
+        & d.Ground_state_candidate.astype(bool)
+        & np.isfinite(d.Delta_binding_defect_u)
+        & (d.Z <= 104)
+    )
+    return d.loc[keep, ["Z","Delta_binding_defect_u"]].copy()
 
 def boundary_permutation(d):
     z = d.Z.to_numpy(int)
@@ -276,11 +294,14 @@ def main():
         notes.append("v6.2 output CSV not found; output integrity tests skipped.")
 
     raw = pd.read_csv(data_path,low_memory=False)
-    trans,base,feature_sets = prepare_transitions(raw)
-    perm = boundary_permutation(trans)
+    boundary_data = prepare_boundary_frame(raw)
+    perm = boundary_permutation(boundary_data)
     notes.append(f"Z boundaries: bands 1–4, 5–9, 10–17, 18–30, 31–54, 55–104; "
-                 f"n={len(trans)}; 720 permutations; p={perm['p_exact']:.6f}; "
-                 f"rank={perm['rank_descending']}.")
+                 f"clean adjacent transitions={len(boundary_data)}; 720 permutations; "
+                 f"p={perm['p_exact']:.6f}; rank={perm['rank_descending']}.")
+    trans,base,feature_sets = prepare_transitions(raw)
+    notes.append(f"Grouped prediction uses {len(trans)} transitions with an explicitly matched previous ground-state AME mass; "
+                 f"{len(boundary_data)-len(trans)} otherwise-clean transitions lacked that predecessor mass and were excluded only from the lagged-feature test.")
     # C_Z is an element-level cumulative coordinate from the selected 118-element v6.2 table.
     if v62csv.exists():
         v62_for_cz = pd.read_csv(v62csv)
