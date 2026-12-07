@@ -409,12 +409,18 @@ df["P_pi"] = P_pi
 df["C_Z(%)"] = C_Z
 
 # إعادة ترتيب الأعمدة لتظهر متغيرات النموذج أولاً ثم المصدر والبيانات الوصفية.
+base_columns = ["Z", "Symbol", "Isotope", "A", "M"]
 computed_columns = [
     "N", "Box(n)", "L", "U", "P(%)", "P_comp(%)",
     "Z_magic", "P_Z(%)", "P_pi", "C_Z(%)"
 ]
-source_columns = [column for column in df.columns if column not in computed_columns]
-df = df[["Z", "Symbol", "Isotope", "A", "M"] + computed_columns[1:] + source_columns]
+source_columns = [
+    column for column in df.columns
+    if column not in base_columns + computed_columns
+]
+df = df[base_columns + computed_columns + source_columns]
+if len(df.columns) != len(set(df.columns)):
+    raise RuntimeError("Duplicate columns detected in v6.2 output.")
 df.to_csv("binary_box_data_v6_2.csv", index=False)
 print("\nCSV exported successfully: binary_box_data_v6_2.csv")
 
