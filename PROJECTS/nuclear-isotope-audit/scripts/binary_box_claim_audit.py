@@ -119,8 +119,18 @@ def prepare_transitions(raw):
     d["N_even"] = (d.N%2==0).astype(float)
     d["A_even"] = (d.A%2==0).astype(float)
     base = ["Z","N","A","N_prev","A_prev","Z_even","N_even","A_even","dNmagic_prev","dZmagic"]
-    extra = base + ["P_prev","n_prev","Pcomp_prev","PZ_prev","Ppi_prev","Z_band"]
-    return d, base, extra
+    feature_sets = {
+        "baseline": base,
+        "P_only": base + ["P_prev"],
+        "box_index_only": base + ["n_prev"],
+        "P_and_box": base + ["P_prev", "n_prev"],
+        "P_comp_only": base + ["Pcomp_prev"],
+        "P_Z_only": base + ["PZ_prev"],
+        "P_pi_only": base + ["Ppi_prev"],
+        "Z_band_only": base + ["Z_band"],
+        "all_four_coordinates_and_box": base + ["P_prev","n_prev","Pcomp_prev","PZ_prev","Ppi_prev","Z_band"],
+    }
+    return d, base, feature_sets
 
 def grouped_ridge(d, features, folds):
     y = d.Delta_binding_defect_u.to_numpy(float)
@@ -217,24 +227,50 @@ def main():
         notes.append("v6.2 output CSV not found; output integrity tests skipped.")
 
     raw = pd.read_csv(data_path,low_memory=False)
-    trans,base,extra = prepare_transitions(raw)
+    trans,base,feature_sets = prepare_transitions(raw)
     perm = boundary_permutation(trans)
     notes.append(f"Z boundaries: bands 1–4, 5–9, 10–17, 18–30, 31–54, 55–104; "
                  f"n={len(trans)}; 720 permutations; p={perm['p_exact']:.6f}; "
                  f"rank={perm['rank_descending']}.")
-    m0,p0,v0 = grouped_ridge(trans,base,args.folds)
-    m1,p1,v1 = grouped_ridge(trans,extra,args.folds)
-    if not np.array_equal(v0,v1): raise RuntimeError("CV rows differ between models.")
-    gain = (m0["RMSE"]-m1["RMSE"])/m0["RMSE"]*100
-    pd.DataFrame([m0|{"model":"baseline"},m1|{"model":"baseline + lagged box features"}]).to_csv(
-        out/"grouped_prediction_metrics.csv",index=False)
-    pred = trans[["Z","Symbol","A","N","Delta_binding_defect_u","P_prev","n_prev","Pcomp_prev","PZ_prev","Ppi_prev","Z_band"]].copy()
-    pred["pred_baseline"],pred["pred_box_augmented"] = p0,p1
+    # C_Z is an element-level cumulative coordinate from the selected 118-element v6.2 table.
+    if v62csv.exists():
+        v62_for_cz = pd.read_csv(v62csv)
+        cz_map = dict(zip(v62_for_cz["Z"].astype(int), v62_for_cz["C_Z(%)"].astype(float)))
+        trans["C_Z"] = trans["Z"].map(cz_map)
+        feature_sets["C_Z_only"] = base + ["C_Z"]
+        feature_sets["all_coordinates_plus_CZ"] = feature_sets["all_four_coordinates_and_box"] + ["C_Z"]
+
+    metric_rows = []
+    predictions = {}
+    valid_mask = None
+    for label, cols in feature_sets.items():
+        met, pred, valid = grouped_ridge(trans, cols, args.folds)
+        met["model"] = label
+        metric_rows.append(met)
+        predictions[label] = pred
+        if valid_mask is None:
+            valid_mask = valid
+        elif not np.array_equal(valid_mask, valid):
+            raise RuntimeError("Grouped CV models did not use identical held-out rows.")
+    metric_table = pd.DataFrame(metric_rows)
+    metric_table.to_csv(out/"grouped_prediction_metrics.csv",index=False)
+    baseline_rmse = float(metric_table.loc[metric_table.model=="baseline","RMSE"].iloc[0])
+    full_label = "all_coordinates_plus_CZ" if "all_coordinates_plus_CZ" in predictions else "all_four_coordinates_and_box"
+    full_rmse = float(metric_table.loc[metric_table.model==full_label,"RMSE"].iloc[0])
+    gain = (baseline_rmse-full_rmse)/baseline_rmse*100
+    pred_cols = ["Z","Symbol","A","N","Delta_binding_defect_u","P_prev","n_prev",
+                 "Pcomp_prev","PZ_prev","Ppi_prev","Z_band"]
+    if "C_Z" in trans: pred_cols.append("C_Z")
+    pred = trans[pred_cols].copy()
+    for label, values in predictions.items():
+        pred["pred_"+label] = values
     pred.to_csv(out/"grouped_prediction_rows.csv",index=False)
     notes.append("Grouped Z-holdout prediction (signed Delta_binding_defect_u): "
-                 f"baseline RMSE={m0['RMSE']:.9g} u, MAE={m0['MAE']:.9g} u; "
-                 f"augmented RMSE={m1['RMSE']:.9g} u, MAE={m1['MAE']:.9g} u; "
-                 f"RMSE change={gain:.3f}%. Features added are calculated from the PREVIOUS isotope.")
+                 f"{len(feature_sets)} ablation models; baseline RMSE={baseline_rmse:.9g} u; "
+                 f"full model ({full_label}) RMSE={full_rmse:.9g} u; "
+                 f"RMSE reduction={gain:.3f}%. P is calculated from the previous isotope mass; "
+                 "P_comp, P_Z, P_pi and Z-band are deterministic transforms of variables already represented "
+                 "in the baseline (A/Z/N/parity), so their individual ablations are essential for interpretation.")
     free,fixed,avs,nsemf = semf_test(raw,args.folds)
     pd.DataFrame([free,fixed]).to_csv(out/"semf_volume_coefficient_test.csv",index=False)
     notes.append(f"SEMF volume coefficient: b*c^2={B_MEV:.9f} MeV; "
@@ -248,10 +284,12 @@ def main():
     notes.append(f"Composition diagnostic (not natural-abundance weighted): pooled proton share={pooled:.6f}%; "
                  f"equal-weight mean Z/A={mean_ratio:.6f}%.")
     summary = {"b_u":B,"b_equivalent_MeV":B_MEV,"boundary_permutation":perm,
-               "prediction_baseline":m0,"prediction_augmented":m1,
+               "grouped_prediction_metrics":metric_rows,
                "relative_RMSE_change_percent":gain,
                "SEMF_free":free,"SEMF_fixed_b":fixed,"SEMF_free_av_folds_MeV":avs}
-    (out/"audit_summary.json").write_text(json.dumps(summary,indent=2),encoding="utf-8")
+    (out/"audit_summary.json").write_text(
+        json.dumps(summary,indent=2,default=lambda value: value.item() if isinstance(value,np.generic) else str(value)),
+        encoding="utf-8")
     report = ["# Binary Box Model — Independent Audit","",
               "Execution and arithmetic checks are separate from scientific validation.","",
               f"- b = {B} u = {B_MEV:.9f} MeV under the u-to-MeV conversion.",""]
