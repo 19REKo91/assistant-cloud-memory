@@ -70,12 +70,6 @@ def main():
             if needle in clean(c).lower(): return c
         raise RuntimeError(f"Missing CIAAW column containing {fragment!r}: {list(table.columns)}")
     zc, ec, ac, vc = find_col("Z"), find_col("E"), find_col("A"), find_col("Representative isotopic composition")
-    table[zc] = table[zc].ffill()
-    table[ec] = table[ec].ffill()
-    table["Z_num"] = pd.to_numeric(table[zc].astype(str).str.extract(r"(\d+)")[0], errors="coerce")
-    table["A_num"] = pd.to_numeric(table[ac].astype(str).str.extract(r"(\d+)")[0], errors="coerce")
-    table["abundance_raw"] = table[vc].map(clean)
-
     ame = pd.read_csv(args.ame_csv)
     required = {"Z", "A", "AME_atomic_mass_u"}
     if not required.issubset(ame.columns):
@@ -87,13 +81,35 @@ def main():
     entries = []
     element_rows = {}
     exclusions = []
+    last_z = None
+    last_symbol = None
+    element_col = find_col("Element")
     for r in table.to_dict("records"):
-        zf, af = r.get("Z_num"), r.get("A_num")
-        if pd.isna(zf) or pd.isna(af): continue
-        z, a = int(zf), int(af)
-        raw = str(r.get("abundance_raw",""))
+        element_cell = r.get(element_col)
+        z_cell = clean(r.get(zc, ""))
+        e_cell = clean(r.get(ec, ""))
+        a_cell = clean(r.get(ac, ""))
+        abundance_cell = clean(r.get(vc, ""))
+        if not pd.isna(element_cell) and clean(element_cell).lower() not in ("", "element") and z_cell.isdigit() and e_cell:
+            z = int(z_cell)
+            symbol = e_cell
+            last_z, last_symbol = z, symbol
+            a_text, raw = a_cell, abundance_cell
+        elif last_z is not None and pd.isna(element_cell) and z_cell.isdigit() and e_cell:
+            # CIAAW HTML uses rowspans; pandas may shift continuation isotope rows
+            # into the first two columns. In that case Z-cell is A and E-cell is abundance.
+            z, symbol = last_z, last_symbol
+            a_text, raw = z_cell, e_cell
+        elif last_z is not None and pd.isna(element_cell) and a_cell and abundance_cell:
+            z, symbol = last_z, last_symbol
+            a_text, raw = a_cell, abundance_cell
+        else:
+            continue
+        a_match = re.search(r"(\d+)", a_text)
+        if not a_match:
+            continue
+        a = int(a_match.group(1))
         value, unc, status = parse_abundance(raw)
-        symbol = clean(r.get(ec,""))
         if status == "range":
             element_rows.setdefault(z, {"symbol":symbol,"has_range":False,"items":[]})["has_range"] = True
             continue
