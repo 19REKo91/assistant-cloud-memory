@@ -159,12 +159,16 @@ def prepare_transitions(raw):
     d["Coulomb_term"] = d.Z*(d.Z-1.0)/d.A**(1.0/3.0)
     d["Asymmetry_term"] = (d.A-2.0*d.Z)**2/d.A
     d["M_prev_sq"] = d.M_prev**2
+    d["M_prev_cube"] = d.M_prev**3
+    d["M_prev_fourth"] = d.M_prev**4
+    d["log_M_prev"] = np.log(d.M_prev)
     pair_sign = np.where((d.Z%2==0)&(d.N%2==0),1.0,
                          np.where((d.Z%2==1)&(d.N%2==1),-1.0,0.0))
     d["Pairing_term"] = pair_sign*d.A**(-0.75)
 
     linear_base = ["Z","N","A","N_prev","A_prev","Z_even","N_even","A_even","dNmagic_prev","dZmagic"]
-    base = linear_base + ["Pcomp_prev","Ppi_prev","A_surface","Coulomb_term","Asymmetry_term","Pairing_term","M_prev","M_prev_sq"]
+    base = linear_base + ["Pcomp_prev","Ppi_prev","A_surface","Coulomb_term","Asymmetry_term","Pairing_term",
+                         "M_prev","M_prev_sq","M_prev_cube","M_prev_fourth","log_M_prev"]
     feature_sets = {
         "linear_baseline": linear_base,
         "conventional_baseline": base,
