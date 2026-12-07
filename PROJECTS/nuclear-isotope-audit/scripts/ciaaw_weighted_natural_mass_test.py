@@ -60,6 +60,9 @@ def main():
         raise RuntimeError("Could not identify CIAAW isotopic-composition tables.")
     # CIAAW splits the long isotope table into several HTML tables; combine all parts.
     table = pd.concat(matching_tables, ignore_index=True)
+    print(f"CIAAW tables={len(matching_tables)} rows={len(table)} columns={list(table.columns)}")
+    print("CIAAW raw sample tail:")
+    print(table.tail(12).to_string(index=False))
 
     def find_col(fragment):
         needle = clean(fragment).lower()
@@ -153,6 +156,8 @@ def main():
       "- Elements lacking CIAAW abundance entries are not assigned synthetic abundances.",
       "",
       "## Results",
+      f"- CIAAW parsed HTML table segments: {len(matching_tables)}; combined rows: {len(table)}.",
+      f"- Distinct CIAAW Z values after forward-fill: {table['Z_num'].nunique()}.",
       f"- Elements with point-valued compositions and complete AME isotope masses: {len(df)}.",
       f"- Elements with weighted mass in same binary box as most-abundant isotope: {int(df['same_box_as_major'].sum()) if len(df) else 0}.",
       f"- Elements with different box number: {int((~df['same_box_as_major']).sum()) if len(df) else 0}.",
