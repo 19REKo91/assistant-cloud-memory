@@ -60,7 +60,7 @@
 [REPORT_TASK_Y_MASS_DOUBLING_AND_SC_2026-11-16.md](./element-mass-doubling/task-y/REPORT_TASK_Y_MASS_DOUBLING_AND_SC_2026-11-16.md).
 - [اختبار القمم والهبوط في الكتلة الذرية مقابل Reset الصندوق](./element-mass-doubling/task-y/2026-12-05_atomic-mass-local-peaks-and-box-reset-test.md) — فحص 117 انتقالاً متتالياً للعناصر الـ118، وتحديد أن الهبوطات السبعة حدثت داخل الصناديق لا عند حدود إعادة الضبط.
 
-**الحالة:** v6.1.1 محفوظة كما هي مع نتائج تشغيلها. ملف v6.2 المنفصل شُغّل بنجاح عبر GitHub Actions (20 اختباراً داخلياً)، ثم اكتمل تدقيق مستقل لـ3,557 نويدة AME2020 ومطابقة 3,557 حالة أرضية مع NUBASE2020. راجع [التدقيق الكامل](./nuclear-isotope-audit/reports/2026-12-08_AME2020_full_isotope_audit.md) و[تحليل عبور الصناديق](./nuclear-isotope-audit/reports/2026-12-08_AME2020_box_crossing_pattern_analysis.md).
+**الحالة:** v6.1.1 محفوظة كما هي مع نتائج تشغيلها. ملف v6.2 المنفصل شُغّل بنجاح عبر GitHub Actions (20 اختباراً داخلياً)، ثم اكتمل تدقيق مستقل لـ3,557 نويدة AME2020 ومطابقة 3,557 حالة أرضية مع NUBASE2020. راجع [التدقيق الكامل](./nuclear-isotope-audit/reports/2026-12-08_AME2020_full_isotope_audit.md) و[تحليل عبور الصناديق](./nuclear-isotope-audit/reports/2026-12-08_AME2020_box_crossing_pattern_analysis.md). واختبار الطور [هنا](./nuclear-isotope-audit/reports/2026-12-08_box_boundary_phase_null_test.md)، وتدقيق الحالات غير الأرضية [هنا](./nuclear-isotope-audit/reports/2026-12-08_NUBASE2020_non_ground_state_box_audit.md).
 
 ## 4. محرك Prism
 
