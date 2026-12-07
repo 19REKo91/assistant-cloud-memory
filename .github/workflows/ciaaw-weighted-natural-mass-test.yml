@@ -36,6 +36,7 @@ jobs:
             --ame-csv PROJECTS/nuclear-isotope-audit/outputs/ame2020_parsed.csv \
             --out-dir ciaaw_weighted_mass_outputs
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: ciaaw-weighted-natural-mass-comparison
           path: ciaaw_weighted_mass_outputs/
