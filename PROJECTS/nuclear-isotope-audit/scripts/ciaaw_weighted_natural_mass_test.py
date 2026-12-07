@@ -170,7 +170,7 @@ def main():
         a = int(a_match.group(1))
         value, unc, status = parse_abundance(raw)
         if status == "range":
-            element_rows.setdefault(z, {"symbol":symbol,"has_range":False,"items":[]})["has_range"] = True
+            element_rows.setdefault(z, {"symbol":symbol,"has_range":False,"has_missing_mass":False,"items":[]})["has_range"] = True
             continue
         if status == "missing":
             continue
@@ -179,17 +179,21 @@ def main():
             continue
         mass = masses.get((z,a))
         if mass is None:
+            element_rows.setdefault(z, {"symbol":symbol,"has_range":False,"has_missing_mass":False,"items":[]})["has_missing_mass"] = True
             exclusions.append({"Z":z,"Symbol":symbol,"A":a,"abundance_raw":raw,"reason":"AME_mass_missing"})
             continue
         entry={"Z":z,"Symbol":symbol,"A":a,"abundance":value,"abundance_unc":unc,"abundance_raw":raw,"isotope_mass_u":mass}
         entries.append(entry)
-        element_rows.setdefault(z, {"symbol":symbol,"has_range":False,"items":[]})["items"].append(entry)
+        element_rows.setdefault(z, {"symbol":symbol,"has_range":False,"has_missing_mass":False,"items":[]})["items"].append(entry)
 
     rows=[]
     for z, info in sorted(element_rows.items()):
         items=info["items"]
         if info["has_range"]:
             exclusions.append({"Z":z,"Symbol":info["symbol"],"A":"","abundance_raw":"","reason":"element_has_CIAAW_range_composition_excluded_from_point_estimate_analysis"})
+            continue
+        if info.get("has_missing_mass", False):
+            exclusions.append({"Z":z,"Symbol":info["symbol"],"A":"","abundance_raw":"","reason":"element_has_one_or_more_CIAAW_isotope_masses_missing_from_AME2020"})
             continue
         if not items: continue
         total=sum(x["abundance"] for x in items)
