@@ -49,15 +49,18 @@ def main():
 
     html = Path(args.ciaaw_html).read_text(encoding="utf-8", errors="replace")
     tables = pd.read_html(StringIO(html))
-    table = None
+    matching_tables = []
     for t in tables:
         cols = [clean(c).lower() for c in t.columns]
         if any("representativeisotopiccomposition" in c for c in cols) and any(c == "z" for c in cols):
-            table = t.copy(); break
-    if table is None:
-        raise RuntimeError("Could not identify CIAAW isotopic-composition table.")
+            part = t.copy()
+            part.columns = [clean(c) for c in part.columns]
+            matching_tables.append(part)
+    if not matching_tables:
+        raise RuntimeError("Could not identify CIAAW isotopic-composition tables.")
+    # CIAAW splits the long isotope table into several HTML tables; combine all parts.
+    table = pd.concat(matching_tables, ignore_index=True)
 
-    table.columns = [clean(c) for c in table.columns]
     def find_col(fragment):
         needle = clean(fragment).lower()
         for c in table.columns:
