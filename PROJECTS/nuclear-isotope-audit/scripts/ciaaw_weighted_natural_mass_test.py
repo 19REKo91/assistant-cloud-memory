@@ -50,6 +50,9 @@ def main():
     shutil.copyfile(args.ciaaw_html, out/"ciaaw_source.html")
 
     html = Path(args.ciaaw_html).read_text(encoding="utf-8", errors="replace")
+    # CIAAW page HTML omits opening <tr> tags before some rowspan element groups.
+    # Restore only those structurally missing row starts before DOM parsing.
+    html = re.sub(r"</tr>\\s*(?=<td\\b[^>]*\\browspan\\s*=)", "</tr><tr>", html, flags=re.IGNORECASE)
     document = lxml_html.fromstring(html)
     target_table = None
     header_index = None
@@ -131,6 +134,12 @@ def main():
                 raw_rows.append([last_z, last_symbol, last_element, a, abundance, note])
     pd.DataFrame(dom_debug).to_csv(out/"ciaaw_dom_row_diagnostics.csv", index=False)
 
+    if not raw_rows:
+        raise RuntimeError("CIAAW parser produced no isotope records.")
+    parsed_z = {int(row[0]) for row in raw_rows if str(row[0]).isdigit()}
+    missing_z = sorted(set(range(1, 93)) - parsed_z)
+    if missing_z:
+        raise RuntimeError(f"CIAAW table coverage failure; missing Z values: {missing_z}")
     table = pd.DataFrame(raw_rows, columns=["Z","E","Element","A","Representative isotopic composition","Notes"])
     table.to_csv(out/"ciaaw_raw_parsed_html_table.csv", index=False)
     print(f"CIAAW expanded isotope records={len(table)}; distinct element headers={table['Z'].nunique()}")
