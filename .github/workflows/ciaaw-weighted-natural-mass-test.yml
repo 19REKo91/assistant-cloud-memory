@@ -1,0 +1,41 @@
+name: CIAAW weighted natural mass Binary Box comparison
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "PROJECTS/nuclear-isotope-audit/scripts/ciaaw_weighted_natural_mass_test.py"
+      - ".github/workflows/ciaaw-weighted-natural-mass-test.yml"
+
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install analysis dependency
+        run: python -m pip install --upgrade pandas lxml
+      - name: Download official CIAAW 2024 table
+        run: |
+          curl --fail --location --retry 3 \
+            "https://www.ciaaw.org/isotopic-abundances.htm" \
+            --output ciaaw_isotopic_abundances_2024.html
+          test -s ciaaw_isotopic_abundances_2024.html
+          sha256sum ciaaw_isotopic_abundances_2024.html
+      - name: Verify AME2020 source table exists
+        run: |
+          test -s PROJECTS/nuclear-isotope-audit/outputs/ame2020_parsed.csv
+          sha256sum PROJECTS/nuclear-isotope-audit/outputs/ame2020_parsed.csv
+      - name: Run weighted-mass comparison
+        run: |
+          python PROJECTS/nuclear-isotope-audit/scripts/ciaaw_weighted_natural_mass_test.py \
+            --ciaaw-html ciaaw_isotopic_abundances_2024.html \
+            --ame-csv PROJECTS/nuclear-isotope-audit/outputs/ame2020_parsed.csv \
+            --out-dir ciaaw_weighted_mass_outputs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ciaaw-weighted-natural-mass-comparison
+          path: ciaaw_weighted_mass_outputs/
+          if-no-files-found: error
