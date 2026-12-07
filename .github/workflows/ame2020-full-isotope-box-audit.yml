@@ -8,6 +8,7 @@ on:
       - "PROJECTS/nuclear-isotope-audit/scripts/nubase2020_full_ground_state_crosswalk.py"
       - "PROJECTS/nuclear-isotope-audit/scripts/analyze_box_crossings.py"
       - "PROJECTS/nuclear-isotope-audit/scripts/box_boundary_phase_null_test.py"
+      - "PROJECTS/nuclear-isotope-audit/scripts/nubase_excited_state_box_audit.py"
       - ".github/workflows/ame2020-full-isotope-box-audit.yml"
 
 jobs:
@@ -63,6 +64,14 @@ jobs:
           python PROJECTS/nuclear-isotope-audit/scripts/box_boundary_phase_null_test.py \
             --positions PROJECTS/nuclear-isotope-audit/outputs/ame2020_full_isotope_audit/ame2020_all_nuclide_box_positions.csv \
             --crosswalk PROJECTS/nuclear-isotope-audit/outputs/ame2020_full_isotope_audit/ame2020_nubase2020_ground_state_crosswalk.csv \
+            --out-dir PROJECTS/nuclear-isotope-audit/outputs/ame2020_full_isotope_audit \
+            --b 0.01691
+
+      - name: Audit NUBASE2020 non-ground states
+        run: |
+          python PROJECTS/nuclear-isotope-audit/scripts/nubase_excited_state_box_audit.py \
+            --state-inventory PROJECTS/nuclear-isotope-audit/outputs/ame2020_full_isotope_audit/nubase2020_state_inventory.csv \
+            --ame-positions PROJECTS/nuclear-isotope-audit/outputs/ame2020_full_isotope_audit/ame2020_all_nuclide_box_positions.csv \
             --out-dir PROJECTS/nuclear-isotope-audit/outputs/ame2020_full_isotope_audit \
             --b 0.01691
 
