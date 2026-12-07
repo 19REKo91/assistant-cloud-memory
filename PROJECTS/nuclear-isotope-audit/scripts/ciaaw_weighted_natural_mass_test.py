@@ -96,37 +96,39 @@ def main():
     for row_index, tr in enumerate(table_rows[header_index + 1:], start=header_index + 1):
         cells = tr.xpath("./th|./td")
         dom_debug.append({"row_index":row_index,"cell_count":len(cells),"cells":" || ".join(" ".join(x.text_content().split()) for x in cells)})
-    pd.DataFrame(dom_debug).to_csv(out/"ciaaw_dom_row_diagnostics.csv", index=False)
-    for tr in table_rows[header_index + 1:]:
-        cells = tr.xpath("./th|./td")
         if not cells:
             continue
         if len(cells) >= 5:
             z_values = cell_lines(cells[0])
             e_values = cell_lines(cells[1])
             element_values = cell_lines(cells[2])
-            if not z_values or not e_values or not element_values:
-                continue
-            last_z, last_symbol, last_element = z_values[0], e_values[0], element_values[0]
             a_values = cell_lines(cells[3])
             abundance_values = cell_lines(cells[4])
             notes_values = cell_lines(cells[5]) if len(cells) > 5 else []
         elif len(cells) >= 2 and last_z is not None:
-            # Continuation rows in the CIAAW HTML contain only A and abundance;
-            # the element identity is inherited from the preceding element row.
+            # Continuation rows contain only A and abundance; retain last element.
+            z_values, e_values, element_values = [], [], []
             a_values = cell_lines(cells[0])
             abundance_values = cell_lines(cells[1])
             notes_values = cell_lines(cells[2]) if len(cells) > 2 else []
         else:
             continue
-        if not a_values or not abundance_values:
-            continue
-        count = max(len(a_values), len(abundance_values))
+        count = max(len(z_values), len(e_values), len(element_values), len(a_values), len(abundance_values))
         for i in range(count):
+            if i < len(z_values) and z_values[i].isdigit():
+                last_z = z_values[i]
+            if i < len(e_values) and re.fullmatch(r"[A-Za-z]{1,3}", e_values[i]):
+                last_symbol = e_values[i]
+            if i < len(element_values) and element_values[i]:
+                last_element = element_values[i]
+            if last_z is None or last_symbol is None or last_element is None:
+                continue
             a = a_values[i] if i < len(a_values) else ""
             abundance = abundance_values[i] if i < len(abundance_values) else ""
             note = notes_values[0] if notes_values else ""
-            raw_rows.append([last_z, last_symbol, last_element, a, abundance, note])
+            if a and abundance:
+                raw_rows.append([last_z, last_symbol, last_element, a, abundance, note])
+    pd.DataFrame(dom_debug).to_csv(out/"ciaaw_dom_row_diagnostics.csv", index=False)
 
     table = pd.DataFrame(raw_rows, columns=["Z","E","Element","A","Representative isotopic composition","Notes"])
     table.to_csv(out/"ciaaw_raw_parsed_html_table.csv", index=False)
