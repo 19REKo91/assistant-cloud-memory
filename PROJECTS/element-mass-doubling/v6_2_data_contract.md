@@ -8,7 +8,7 @@
 |---|---|---|
 | Z, Symbol, A, Isotope | قائمة الاختيار الحالية | لا تغيير في الاختيار |
 | M | AME2020 atomic mass | micro-u ÷ 1,000,000 |
-| Mass_Uncertainty | AME2020 atomic-mass uncertainty | micro-u ÷ 1,000,000، بوحدة u |
+| Mass_Uncertainty | AME2020 atomic-mass uncertainty | micro-u ÷ 1,000,000، مع `Mass_Uncertainty_Unit=u` |
 | Mass_Uncertainty_keV | مشتق من Mass_Uncertainty | × 931494.102 |
 | Mass_Type | علامة # في حقل atomic mass في AME2020 | # = Estimated، وغيابها = Experimental |
 | Mass_Precision_Class | Mass_Uncertainty_keV | High ≤1؛ Medium >1 و≤100؛ Low >100؛ Unknown عند غياب القيمة |
