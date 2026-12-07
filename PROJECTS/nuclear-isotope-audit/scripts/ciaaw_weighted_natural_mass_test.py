@@ -59,8 +59,9 @@ def main():
 
     table.columns = [clean(c) for c in table.columns]
     def find_col(fragment):
+        needle = clean(fragment).lower()
         for c in table.columns:
-            if fragment.lower() in c.lower(): return c
+            if needle in clean(c).lower(): return c
         raise RuntimeError(f"Missing CIAAW column containing {fragment!r}: {list(table.columns)}")
     zc, ec, ac, vc = find_col("Z"), find_col("E"), find_col("A"), find_col("Representative isotopic composition")
     table[zc] = table[zc].ffill()
