@@ -120,6 +120,18 @@ u(M_{\rm weighted})=|M_{71}-M_{69}|\,u(a)=0.0009996\,u
 
 Thus the Ga crossing is not explained by the reported abundance uncertainty or rounding of the representative fractions. This focused calculation assumes the two-isotope sum constraint and does not propagate isotope-mass uncertainties. It does not establish any physical nuclear mechanism.
 
+## ±1σ abundance-envelope sensitivity for point-valued compositions
+
+For the 49 multi-isotope elements for which CIAAW reports a standard uncertainty for every listed isotope fraction, a component-wise envelope was formed using (a_i-u_i \le a_i' \le a_i+u_i), clipped to [0,1], with \\(\sum_i a_i'=1\\). The weighted-mass minimum and maximum were calculated under those constraints.
+
+- 49/49 envelope systems were feasible.
+- 49/49 retained the same box number as the nominal weighted mass.
+- 0/49 envelopes crossed a binary box boundary.
+- The closest envelope to a box boundary was He, whose upper envelope remained 0.326357 u below the upper boundary of box 7.
+- The 21 remaining point-valued elements are single-isotope entries with no CIAAW abundance uncertainty reported; their representative composition is fixed at the listed single isotope in this comparison.
+
+This is a component-wise sensitivity envelope, **not** a joint 68% confidence region: the covariance among three or more isotope abundances is not known here. It must not be interpreted as a full probabilistic uncertainty propagation. Ga receives the separate two-isotope covariance treatment above.
+
 ## Independent consistency check
 
 All 70 calculated weighted masses fall within the corresponding CIAAW 2024 standard atomic-weight uncertainty or interval. This is a strong check that the abundance rows, isotope-to-mass matching, and weighted-average arithmetic are internally consistent.
@@ -138,8 +150,8 @@ It is **not** an independent physical validation of the Binary Box model: the is
 
 - Script: `PROJECTS/nuclear-isotope-audit/scripts/ciaaw_weighted_natural_mass_test.py`
 - Workflow: `.github/workflows/ciaaw-weighted-natural-mass-test.yml`
-- Successful GitHub Actions run: https://github.com/19REKo91/assistant-cloud-memory/actions/runs/47948741733
-- Artifact: https://github.com/19REKo91/assistant-cloud-memory/actions/runs/47948741733/artifacts/16117716827
+- Successful GitHub Actions run: https://github.com/19REKo91/assistant-cloud-memory/actions/runs/47948982025
+- Artifact: https://github.com/19REKo91/assistant-cloud-memory/actions/runs/47948982025/artifacts/16116363445
 
 Primary outputs:
 - `ciaaw_raw_parsed_html_table.csv`
@@ -149,4 +161,5 @@ Primary outputs:
 - `ciaaw_exclusions_and_ranges.csv`
 - `ciaaw_range_composition_box_sensitivity.csv`
 - `ga_weighted_mass_abundance_uncertainty_check.csv`
+- `ciaaw_point_abundance_1sigma_envelope_box_sensitivity.csv`
 - `report.md`
