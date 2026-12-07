@@ -598,3 +598,44 @@ m≈61+0.64×264=229.96 s≈3.83 min، وهو ما يفسر 3.8 min.
 - **مفتوح:** تفسير الحرف الصغير t في 2017Ka66t؛ المؤكد فقط أن 2017Ka66 هو مفتاح NSR الموجود في قائمة المراجع، ولا يوجد مفتاح مستقل 2017Ka66t فيها.
 - لا تُعلن إغلاق Z=107–118 حتى تُراجع بقية المفاتيح المطلوبة وتُطابق السجلات fixed-width.
 
+
+
+---
+
+## 14.12 التحقق المباشر من عناوين وأرقام DOI عبر NNDC/المصادر الناشرة (2026-12-07)
+
+استُخدمت صفحات NNDC ENSDF/NSR من نوع DSfromRefServlet، ثم قورنت بيانات المجلة والمجلد والصفحة بقائمة AME2020 Part II. هذه الخطوة تضيف العنوان وDOI حيث ظهر صراحة في سجل المرجع.
+
+| مفتاح NSR | عنوان المرجع | DOI | صلته بتعليقات هذه الدفعة |
+|---|---|---|---|
+| 2017Og01 | Superheavy nuclei: from predictions to discovery | 10.1088/1402-4896/aa53c1 | مصدر تقييم/مراجعة مستخدم في تعليقات عدة نظائر مختارة |
+| 2016Ho09 | Review of even element super-heavy nuclei and search for element 120 | 10.1140/epja/i2016-16180-4 | مراجعة بيانات النظائر فائقة الثقل، مستخدمة في عدة تعليقات |
+| 2016Fo10 | Recoil-α-fission and recoil-α-α-fission events observed in the reaction 48Ca + 243Am | 10.1016/j.nuclphysa.2016.04.025 | يتضمن قياسات/سلاسل تخص Mt-276 وRg-280 وNh-284 وMc-288 |
+| 2016Fo16 | A new assessment of the alleged link between element 115 and element 117 decay chains | 10.1016/j.physletb.2016.07.008 | مرجع مقارنة في تعليق Rg-281؛ ليس النظير المختار Rg-280 |
+| 2017Ka66 | Study of the Reaction 48Ca + 248Cm → 296Lv* at RIKEN-GARIS | 10.7566/jpsj.86.034201 | يرد في تعليقات Ds-281 وFl-289 وLv-293، وكذلك نظائر أخرى |
+| 2018Br13 | Search for the heaviest atomic nuclei among the products from reactions of mixed-Cf with a 48Ca beam | 10.1103/PhysRevC.98.024317 | المرجع الأحدث الذي supersedes القراءات السابقة في تعليق Og-294 |
+| 2015Og05 | Superheavy nuclei from 48Ca-induced reactions | 10.1016/j.nuclphysa.2015.07.003 | يرد مع 17Og01 في تعليقات Lv-293 وTs-294 |
+| 2015Mo25 | SHE research at RIKEN/GARIS | 10.1016/j.nuclphysa.2015.10.007 | يرد في تعليق Hs-269؛ كما يظهر في تعليقات أخرى |
+| 2013Su04 | New Result on the Production of 277Cn by the 208Pb + 70Zn Reaction | 10.7566/JPSJ.82.024202 | يرد في تعليق Hs-269 مع 15Mo25؛ لا يعني أن القياس في المقالة يخص Hs-269 مباشرة، بل يصف سلسلة الاضمحلال التابعة |
+| 2014Kh04 | 48Ca + 249Bk Fusion Reaction Leading to Element Z=117: Long-Lived α-Decaying 270Db and Discovery of 266Lr | 10.1103/PhysRevLett.112.172501 | قراءة بديلة في تعليق Ts-294، ومراجع إضافية للنظائر المنافسة |
+| 2013Og04 | Experimental studies of the 249Bk+48Ca reaction including decay properties and excitation function for isotopes of element 117, and discovery of the new isotope 277Mt | 10.1103/PhysRevC.87.054621 | قراءة بديلة في تعليق Ts-294؛ وتوثيق سلاسل 293,294Ts |
+| 2012Og06 | Production and Decay of the Heaviest Nuclei 293,294 117 and 294 118 | 10.1103/PhysRevLett.109.162501 | قراءة أقدم/بيانات سلسلة في تعليق Ts-294 وOg-294 |
+| 2010Og01 | Synthesis of a New Element with Atomic Number Z=117 | 10.1103/PhysRevLett.104.142502 | مرجع اكتشاف/سلاسل قديم، يظهر في تعليقات النظائر المنافسة |
+| 2015Ut02 | Experiments on the synthesis of superheavy nuclei 284Fl and 285Fl in the 239,240Pu + 48Ca reactions | 10.1103/PhysRevC.92.034609 | يرد في تعليقات النظائر المنافسة/السلاسل، وليس كل استعمال له قياساً مباشراً للنظير المختار |
+| 2012Ac04 | Superheavy Elements - A Probe for Nuclear Matter at the Extremes | 10.1143/PTPS.196.255 | مراجعة/تحليل لبيانات Ds؛ مرجع سياقي لا قياس مباشر للنظير المختار Ds-281 |
+| 2001Ho06 | The New Isotope 270110 and Its Decay Products 266Hs and 262Sg | 10.1007/s100500170137 | مرجع تاريخي لسلاسل أقدم؛ لا يُعامل كقياس مباشر لنظائر Z=107–118 المختارة |
+| 2007Og01 | Heaviest nuclei from 48Ca-induced reactions | 10.1088/0954-3899/34/4/R01 | مرجع أقدم لسلاسل ونظائر فائقة الثقل |
+
+**ملاحظات تدقيقية:**
+1. سجلات NNDC تبين أن 2013Su04 بحث عن إنتاج 277Cn ويذكر سلسلة اضمحلال تصل إلى 269Hs؛ لذا وجوده في تعليق Hs-269 هو مرجع لسلسلة مرتبطة، وليس ادعاءً بأن الورقة أجرت تجربة مستقلة على Hs-269.
+2. 2016Fo10 يتناول سلاسل ناتجة عن تفاعل 48Ca + 243Am، ويذكر صراحة Mt-276 وRg-280 وNh-284 وMc-288 ضمن النشاط الإشعاعي المدروس. هذا يربط المفتاح مباشرة بعدة اختيارات المستخدم.
+3. 2016Fo16 مختلف عن 2016Fo10: الأول Physics Letters B 760, 293–296، والثاني Nuclear Physics A 953, 117–...؛ لا تدمجهما.
+4. 2016Ho09 عنوانه الكامل المتحقق من سجل GSI/الناشر ينتهي بـ “search for element 120”، رغم أن بعض نسخ سجل NNDC المختصرة تعرض العنوان مبتوراً عند “element”.
+5. لم أجد مفتاح NSR مستقلاً 2017Ka66t؛ القائمة القياسية تسجل 2017Ka66 فقط. لا يزال تفسير الحرف الصغير t في سطر تعليق Lv-293 غير محسوم.
+6. هذه القائمة تغطي مفاتيح التعليقات ذات الصلة التي تم التحقق منها في هذه الجولة، لكنها لا تعني أن كل مرجع في كل تعليق منافس أو في كل عنصر Z=107–118 قد تم فحصه بالكامل. لا تُعلن إغلاق الدفعة حتى تُطابق كل مرجع مطلوب مع النظير/التعليق الذي يستعمله.
+
+### نقطة الاستئناف بعد القسم 14.12
+- استكمال المفاتيح التي تظهر في تعليقات المرشحين المنافسين ولم تدخل الجدول أعلاه.
+- فحص نص التعليقات في ملف NUBASE الإلكتروني الأصلي fixed-width، خاصة الحرف الصغير t.
+- ربط كل مرجع بالنظير الذي تتعلق به التجربة أو سلسلة الاضمحلال، والتمييز بين القياس المباشر، والمراجعة، والتحليل الإحصائي، والمرجع التاريخي.
+- بعد ذلك فقط تُستكمل مطابقة الجدول النهائي Z=107–118.
