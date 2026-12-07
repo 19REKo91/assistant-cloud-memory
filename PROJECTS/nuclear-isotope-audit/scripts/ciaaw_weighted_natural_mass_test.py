@@ -1,0 +1,172 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""Compare CIAAW 2024 natural-abundance weighted masses with isotope-level Binary Box positions.
+
+Range-valued abundance compositions are deliberately excluded from the first numeric
+comparison; they are inventoried separately rather than replaced by arbitrary midpoints.
+"""
+from __future__ import annotations
+import argparse, math, re
+from io import StringIO
+from pathlib import Path
+import pandas as pd
+
+B = 0.01691
+
+def clean(x):
+    if pd.isna(x): return ""
+    return re.sub(r"\s+", "", str(x)).replace("\xa0", "")
+
+def parse_abundance(s):
+    s = clean(s)
+    if not s or s == "-": return None, None, "missing"
+    if s.startswith("[") or s.endswith("]") or "," in s:
+        return None, None, "range"
+    m = re.fullmatch(r"(\d+(?:\.\d+)?)(?:\((\d+)\))?", s)
+    if not m: return None, None, "unparsed"
+    value = float(m.group(1))
+    unc_digits = m.group(2)
+    unc = None
+    if unc_digits is not None:
+        decimals = len(m.group(1).split(".")[1]) if "." in m.group(1) else 0
+        unc = int(unc_digits) * (10.0 ** -decimals)
+    return value, unc, "point"
+
+def box(m):
+    n = math.floor(math.log2(m / B))
+    L = B * (2 ** n)
+    U = 2 * L
+    P = (m - L) / L * 100.0
+    return n, L, U, P
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--ciaaw-html", required=True)
+    ap.add_argument("--ame-csv", required=True)
+    ap.add_argument("--out-dir", required=True)
+    args = ap.parse_args()
+    out = Path(args.out_dir); out.mkdir(parents=True, exist_ok=True)
+
+    html = Path(args.ciaaw_html).read_text(encoding="utf-8", errors="replace")
+    tables = pd.read_html(StringIO(html))
+    table = None
+    for t in tables:
+        cols = [clean(c).lower() for c in t.columns]
+        if any("representativeisotopiccomposition" in c for c in cols) and any(c == "z" for c in cols):
+            table = t.copy(); break
+    if table is None:
+        raise RuntimeError("Could not identify CIAAW isotopic-composition table.")
+
+    table.columns = [clean(c) for c in table.columns]
+    def find_col(fragment):
+        for c in table.columns:
+            if fragment.lower() in c.lower(): return c
+        raise RuntimeError(f"Missing CIAAW column containing {fragment!r}: {list(table.columns)}")
+    zc, ec, ac, vc = find_col("Z"), find_col("E"), find_col("A"), find_col("Representative isotopic composition")
+    table[zc] = table[zc].ffill()
+    table[ec] = table[ec].ffill()
+    table["Z_num"] = pd.to_numeric(table[zc].astype(str).str.extract(r"(\d+)")[0], errors="coerce")
+    table["A_num"] = pd.to_numeric(table[ac].astype(str).str.extract(r"(\d+)")[0], errors="coerce")
+    table["abundance_raw"] = table[vc].map(clean)
+
+    ame = pd.read_csv(args.ame_csv)
+    required = {"Z", "A", "AME_atomic_mass_u"}
+    if not required.issubset(ame.columns):
+        raise RuntimeError(f"AME CSV missing required columns: {required - set(ame.columns)}")
+    ame = ame.dropna(subset=["Z","A","AME_atomic_mass_u"]).copy()
+    ame["Z"] = ame["Z"].astype(int); ame["A"] = ame["A"].astype(int)
+    masses = {(int(r.Z),int(r.A)):float(r.AME_atomic_mass_u) for r in ame.itertuples()}
+
+    entries = []
+    element_rows = {}
+    exclusions = []
+    for r in table.to_dict("records"):
+        zf, af = r.get("Z_num"), r.get("A_num")
+        if pd.isna(zf) or pd.isna(af): continue
+        z, a = int(zf), int(af)
+        raw = str(r.get("abundance_raw",""))
+        value, unc, status = parse_abundance(raw)
+        symbol = clean(r.get(ec,""))
+        if status == "range":
+            element_rows.setdefault(z, {"symbol":symbol,"has_range":False,"items":[]})["has_range"] = True
+            continue
+        if status == "missing":
+            continue
+        if status != "point":
+            exclusions.append({"Z":z,"Symbol":symbol,"A":a,"abundance_raw":raw,"reason":"unparsed_abundance"})
+            continue
+        mass = masses.get((z,a))
+        if mass is None:
+            exclusions.append({"Z":z,"Symbol":symbol,"A":a,"abundance_raw":raw,"reason":"AME_mass_missing"})
+            continue
+        entry={"Z":z,"Symbol":symbol,"A":a,"abundance":value,"abundance_unc":unc,"abundance_raw":raw,"isotope_mass_u":mass}
+        entries.append(entry)
+        element_rows.setdefault(z, {"symbol":symbol,"has_range":False,"items":[]})["items"].append(entry)
+
+    rows=[]
+    for z, info in sorted(element_rows.items()):
+        items=info["items"]
+        if info["has_range"]:
+            exclusions.append({"Z":z,"Symbol":info["symbol"],"A":"","abundance_raw":"","reason":"element_has_CIAAW_range_composition_excluded_from_point_estimate_analysis"})
+            continue
+        if not items: continue
+        total=sum(x["abundance"] for x in items)
+        if total <= 0: raise RuntimeError(f"Non-positive abundance sum for Z={z}")
+        normalized=[(x["abundance"]/total) for x in items]
+        weighted=sum(w*x["isotope_mass_u"] for w,x in zip(normalized,items))
+        major=max(items,key=lambda x:x["abundance"])
+        major_mass=major["isotope_mass_u"]
+        nw,Lw,Uw,Pw=box(weighted)
+        nm,Lm,Um,Pm=box(major_mass)
+        rows.append({
+            "Z":z,"Symbol":info["symbol"],"isotope_count":len(items),
+            "abundance_sum_raw":total,"weighted_natural_mass_u":weighted,
+            "weighted_box_n":nw,"weighted_L_u":Lw,"weighted_U_u":Uw,"weighted_P_pct":Pw,
+            "most_abundant_isotope":f'{info["symbol"]}-{major["A"]}',
+            "most_abundant_abundance":major["abundance"],"most_abundant_mass_u":major_mass,
+            "major_box_n":nm,"major_P_pct":Pm,
+            "delta_mass_weighted_minus_major_u":weighted-major_mass,
+            "same_box_as_major":nw==nm,
+            "all_isotope_masses_available":True,
+            "abundance_uncertainty_propagated":False
+        })
+        for x in items:
+            n,L,U,P=box(x["isotope_mass_u"])
+            x.update({"box_n":n,"L_u":L,"U_u":U,"P_pct":P,"is_most_abundant":x["A"]==major["A"]})
+    pd.DataFrame(rows).to_csv(out/"ciaaw_weighted_mass_vs_major_isotope.csv",index=False)
+    pd.DataFrame(entries).to_csv(out/"ciaaw_isotope_level_inputs.csv",index=False)
+    pd.DataFrame(exclusions).to_csv(out/"ciaaw_exclusions_and_ranges.csv",index=False)
+
+    df=pd.DataFrame(rows)
+    lines=[
+      "# CIAAW 2024 weighted natural mass vs isotope-level Binary Box comparison",
+      "",
+      f"- b = {B} u; original box equations unchanged.",
+      "- Isotope masses are AME2020 atomic masses from the repository AME CSV.",
+      "- CIAAW abundance point values are normalized within each element before weighting.",
+      "- CIAAW range-valued compositions are excluded from the numerical weighted-mass sample; no arbitrary midpoint is used.",
+      "- CIAAW abundance uncertainties are retained in the input table but are not propagated in this first pass because the isotope-abundance covariance/normalization structure is not modeled.",
+      "- Elements lacking CIAAW abundance entries are not assigned synthetic abundances.",
+      "",
+      "## Results",
+      f"- Elements with point-valued compositions and complete AME isotope masses: {len(df)}.",
+      f"- Elements with weighted mass in same binary box as most-abundant isotope: {int(df['same_box_as_major'].sum()) if len(df) else 0}.",
+      f"- Elements with different box number: {int((~df['same_box_as_major']).sum()) if len(df) else 0}.",
+      f"- Elements excluded due to CIAAW range compositions: {sum(1 for x in exclusions if x['reason'].startswith('element_has_CIAAW_range'))}.",
+      f"- Other excluded isotope rows: {sum(1 for x in exclusions if not x['reason'].startswith('element_has_CIAAW_range'))}.",
+      "",
+      "## Interpretation limits",
+      "This is a descriptive sensitivity comparison of two mass representations, not a test that the weighted mass is a physical isotope or a new nuclear state. A different box assignment, if present, reflects the weighted average crossing a mathematical boundary. It does not by itself establish a nuclear mechanism.",
+      "",
+      "CIAAW source: https://www.ciaaw.org/isotopic-abundances.htm (Isotopic Compositions of the Elements 2024).",
+      "AME source: AME2020 mass_1.mas20.txt, via the repository parsed AME table."
+    ]
+    (out/"report.md").write_text("\n".join(lines)+"\n",encoding="utf-8")
+    print("\n".join(lines))
+    if len(df)==0: raise RuntimeError("No eligible elements were analyzed.")
+    if not (df["weighted_natural_mass_u"] >= df["weighted_L_u"]).all() or not (df["weighted_natural_mass_u"] < df["weighted_U_u"]).all():
+        raise RuntimeError("Binary box invariant failed for a weighted natural mass.")
+    print(f"PASS: {len(df)} weighted-mass rows; all L <= M < U; outputs in {out}")
+
+if __name__=="__main__":
+    main()
