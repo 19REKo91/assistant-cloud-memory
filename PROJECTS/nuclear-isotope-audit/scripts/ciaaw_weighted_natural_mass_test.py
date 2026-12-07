@@ -424,7 +424,7 @@ def main():
       "- Isotope masses are AME2020 atomic masses from the repository AME CSV.",
       "- CIAAW abundance point values are normalized within each element before weighting.",
       "- CIAAW range-valued compositions are excluded from the numerical weighted-mass sample; no arbitrary midpoint is used.",
-      "- CIAAW abundance uncertainties are retained in the input table but are not propagated in this first pass because the isotope-abundance covariance/normalization structure is not modeled.",
+      "- CIAAW abundance uncertainties are retained; a focused uncertainty propagation is performed for Ga's two-isotope composition. Full covariance-aware propagation for all 70 point-valued compositions remains open.",
       "- Elements lacking CIAAW abundance entries are not assigned synthetic abundances.",
       "",
       "## Results",
