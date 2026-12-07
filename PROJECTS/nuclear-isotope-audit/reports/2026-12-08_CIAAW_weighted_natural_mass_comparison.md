@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-08  
 **Model branch:** Binary Box v6.2 / b = 0.01691 u  
-**Status:** Completed descriptive audit; abundance-uncertainty propagation remains open.
+**Status:** Completed descriptive audit and conservative range-envelope sensitivity; covariance-aware abundance-uncertainty propagation remains open.
 
 ## Question tested
 
@@ -67,6 +67,35 @@ The weighted value is 0.459706 u above the boundary at 69.26336 u. It therefore 
 
 The weighted result, 69.723066 u, agrees with the CIAAW standard atomic weight 69.723(1) u; the difference is +0.000066 u, within the stated uncertainty.
 
+## Sensitivity of the 14 range-valued compositions
+
+The 14 elements excluded from the point-valued weighted-average sample were analyzed separately. For every isotope, its CIAAW abundance interval \\[l_i,u_i\\] was retained, with the additional constraint \\(\\sum_i a_i=1\\). The minimum and maximum weighted masses were found by assigning the remaining abundance first to the lowest-mass or highest-mass isotopes, respectively. This is the exact linear extremum under those interval and sum constraints.
+
+| Element | Feasible weighted mass range (u) | Box across full range | P range (%) |
+|---|---:|---:|---:|
+| H | 1.007835–1.008107 | 5 | 86.2498–86.3000 |
+| Li | 6.937935–6.996987 | 8 | 60.2679–61.6320 |
+| B | 10.806046–10.820992 | 9 | 24.8111–24.9837 |
+| C | 12.009632–12.011639 | 9 | 38.7127–38.7359 |
+| N | 14.006434–14.007281 | 9 | 61.7760–61.7858 |
+| O | 15.999034–15.999766 | 9 | 84.7907–84.7992 |
+| Mg | 24.303953–24.306950 | 10 | 40.3568–40.3741 |
+| Si | 28.084001–28.085998 | 10 | 62.1868–62.1983 |
+| S | 32.058987–32.075983 | 10 | 85.1425–85.2407 |
+| Cl | 35.446148–35.458130 | 11 | 2.3518–2.3864 |
+| Ar | 39.793705–39.962383 | 11 | 14.9055–15.3926 |
+| Br | 79.901329–79.907323 | 12 | 15.3587–15.3674 |
+| Tl | 204.382011–204.385014 | 13 | 47.5398–47.5419 |
+| Pb | 206.093736–207.935108 | 13 | 48.7754–50.1047 |
+
+Results:
+- 14/14 interval systems were feasible under the stated constraints.
+- 14/14 retained one box number throughout their full calculated mass envelope.
+- 0/14 crossed a binary box boundary.
+- For 13 elements, one isotope is guaranteed to remain the most abundant using the individual abundance bounds. Pb has no guaranteed most-abundant isotope under those bounds, but its weighted mass remains in box 13 throughout.
+
+**Important limitation:** the calculation treats each isotope's published abundance interval as an independent bound and imposes only the sum-to-one condition. CIAAW abundance ranges may be correlated and the extreme combinations need not occur in real normal material. The resulting mass envelope is therefore a conservative mathematical sensitivity bound, not a claim that every endpoint combination is physically attainable. For Pb, the lower mathematical envelope extends slightly below the CIAAW standard atomic-weight interval; this is consistent with the relaxed, non-covariance-aware constraints and should not be read as a contradiction of CIAAW's evaluated interval.
+
 ## Independent consistency check
 
 All 70 calculated weighted masses fall within the corresponding CIAAW 2024 standard atomic-weight uncertainty or interval. This is a strong check that the abundance rows, isotope-to-mass matching, and weighted-average arithmetic are internally consistent.
@@ -85,8 +114,8 @@ It is **not** an independent physical validation of the Binary Box model: the is
 
 - Script: `PROJECTS/nuclear-isotope-audit/scripts/ciaaw_weighted_natural_mass_test.py`
 - Workflow: `.github/workflows/ciaaw-weighted-natural-mass-test.yml`
-- Successful GitHub Actions run: https://github.com/19REKo91/assistant-cloud-memory/actions/runs/47948080638
-- Artifact: https://github.com/19REKo91/assistant-cloud-memory/actions/runs/47948080638/artifacts/16116977070
+- Successful GitHub Actions run: https://github.com/19REKo91/assistant-cloud-memory/actions/runs/47948354954
+- Artifact: https://github.com/19REKo91/assistant-cloud-memory/actions/runs/47948354954/artifacts/16116912467
 
 Primary outputs:
 - `ciaaw_raw_parsed_html_table.csv`
@@ -94,4 +123,5 @@ Primary outputs:
 - `ciaaw_weighted_mass_vs_major_isotope.csv`
 - `ciaaw_weighted_mass_vs_standard_atomic_weight.csv`
 - `ciaaw_exclusions_and_ranges.csv`
+- `ciaaw_range_composition_box_sensitivity.csv`
 - `report.md`
