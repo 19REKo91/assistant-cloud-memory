@@ -23,7 +23,8 @@ MAGIC_Z = np.array([2, 8, 20, 28, 50, 82], float)
 
 def repo_root():
     for p in [Path.cwd(), *Path.cwd().parents]:
-        if (p / "PROJECTS").is_dir() and (p / "MODEL_SOURCE_OF_TRUTH.md").exists():
+        if ((p / "PROJECTS" / "element-mass-doubling" / "binary_box_model_v6_2.py").is_file()
+                and (p / "PROJECTS" / "nuclear-isotope-audit" / "outputs" / "isotope_cumulative_steps_clean.csv").is_file()):
             return p
     raise FileNotFoundError("Run this script from inside the repository.")
 
