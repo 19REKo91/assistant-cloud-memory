@@ -6,7 +6,7 @@ Range-valued abundance compositions are deliberately excluded from the first num
 comparison; they are inventoried separately rather than replaced by arbitrary midpoints.
 """
 from __future__ import annotations
-import argparse, math, re
+import argparse, math, re, shutil
 from io import StringIO
 from pathlib import Path
 import pandas as pd
@@ -47,6 +47,7 @@ def main():
     ap.add_argument("--out-dir", required=True)
     args = ap.parse_args()
     out = Path(args.out_dir); out.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(args.ciaaw_html, out/"ciaaw_source.html")
 
     html = Path(args.ciaaw_html).read_text(encoding="utf-8", errors="replace")
     document = lxml_html.fromstring(html)
@@ -95,7 +96,7 @@ def main():
     last_z = last_symbol = last_element = None
     for row_index, tr in enumerate(table_rows[header_index + 1:], start=header_index + 1):
         cells = tr.xpath("./th|./td")
-        dom_debug.append({"row_index":row_index,"cell_count":len(cells),"cells":" || ".join(" ".join(x.text_content().split()) for x in cells)})
+        dom_debug.append({"row_index":row_index,"cell_count":len(cells),"cells":" || ".join(" ".join(x.text_content().split()) for x in cells),"cell_html":" || ".join(lxml_html.tostring(x,encoding="unicode") for x in cells)})
         if not cells:
             continue
         if len(cells) >= 5:
