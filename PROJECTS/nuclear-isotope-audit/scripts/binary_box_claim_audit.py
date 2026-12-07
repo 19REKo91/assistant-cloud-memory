@@ -83,7 +83,7 @@ def audit_v62(path):
         "P_comp formula": bool(np.allclose(d["P_comp(%)"], 100*z/a)),
         "P_pi is neutron parity": bool(np.array_equal(d.P_pi.to_numpy(int), np.where(n%2==0,1,-1))),
         "C_Z cumulative identity": bool(np.allclose(d["C_Z(%)"], cz, rtol=1e-10, atol=1e-10)),
-        "C_Z monotonic": bool(np.all(np.diff(d["C_Z(%)"]) >= -1e-12)),
+        "C_Z finite": bool(np.isfinite(d["C_Z(%)"].to_numpy(float)).all()),
         "b=0.01691 in L": bool(np.allclose(l, B*2.0**box)),
     }
     return d, checks
@@ -299,7 +299,7 @@ def main():
       "- The SEMF comparison tests whether fixing the volume coefficient to b*c² predicts held-out Z as well as a freely fitted coefficient; it cannot prove a literal nuclear brick.",
       "- The grouped prediction test holds out whole elements and uses lagged (previous-isotope) box features to reduce direct target leakage.",
       "- The Z-boundary permutation test compares the user's fixed band widths against all 720 rearrangements.",
-      "- C_Z is checked as the cumulative geometric identity used in the code; monotonicity does not make it a measured mass defect or binding energy.",
+      "- C_Z is checked against the cumulative ratio defined in v6.2. It is not mathematically required to be monotonic: each new element can raise or lower a running weighted ratio. It is not, by itself, a measured mass defect or binding energy.",
       "- The isotope compilation is not an abundance-weighted sample; composition ratios here cannot establish a universal cosmic or nuclear 42/58 law.",
       "- P, P_comp, P_Z and P_pi are not all independent coordinates: several are deterministic transforms of A, Z, N or M. Predictive gain must be interpreted accordingly.",""]
     (out/"binary_box_independent_audit.md").write_text("\n".join(report),encoding="utf-8")
