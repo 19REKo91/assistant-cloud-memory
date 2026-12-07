@@ -148,7 +148,11 @@ def prepare_transitions(raw):
     d["dNmagic_prev"] = magic_dist(d.N_prev, MAGIC_N)
     d["dZmagic"] = magic_dist(d.Z, MAGIC_Z)
     nearest_z_magic = np.array([min(MAGIC_Z, key=lambda m: (abs(float(z)-m), m)) for z in d.Z], dtype=float)
-    d["PZ_prev"] = 100.0*(d.Z-nearest_z_magic)/nearest_z_magic
+    d["signed_dZmagic"] = d.Z-nearest_z_magic
+    d["PZ_prev"] = 100.0*d["signed_dZmagic"]/nearest_z_magic
+    d["Z_sq"] = d.Z**2
+    d["Z_cube"] = d.Z**3
+    d["Z_fourth"] = d.Z**4
     d["Z_band"] = np.select([d.Z<=4,d.Z<=9,d.Z<=17,d.Z<=30,d.Z<=54,d.Z<=104],
                             [1,2,3,4,5,6], default=0)
     d["Z_even"] = (d.Z%2==0).astype(float)
@@ -166,7 +170,8 @@ def prepare_transitions(raw):
                          np.where((d.Z%2==1)&(d.N%2==1),-1.0,0.0))
     d["Pairing_term"] = pair_sign*d.A**(-0.75)
 
-    linear_base = ["Z","N","A","N_prev","A_prev","Z_even","N_even","A_even","dNmagic_prev","dZmagic"]
+    linear_base = ["Z","N","A","N_prev","A_prev","Z_even","N_even","A_even",
+                   "dNmagic_prev","dZmagic","signed_dZmagic","Z_sq","Z_cube","Z_fourth"]
     base = linear_base + ["Pcomp_prev","Ppi_prev","A_surface","Coulomb_term","Asymmetry_term","Pairing_term",
                          "M_prev","M_prev_sq","M_prev_cube","M_prev_fourth","log_M_prev"]
     feature_sets = {
@@ -344,7 +349,7 @@ def main():
                  f"full model ({full_label}) RMSE={full_rmse:.9g} u; "
                  f"RMSE reduction={gain:.3f}%. The conventional baseline includes liquid-drop terms and the raw previous-isotope mass with polynomial/log transforms; "
                  "P and box index are tested as a dyadic re-encoding of that same mass. P_comp and P_pi are included as deterministic composition/parity transforms; "
-                 "P_Z and user Z bands are tested beyond conventional shell-distance features.")
+                 "P_Z, cumulative C_Z and user Z bands are tested beyond polynomial-Z and conventional shell-distance features.")
     semf_results = {}
     semf_rows = []
     for min_A in [20,50,80]:
