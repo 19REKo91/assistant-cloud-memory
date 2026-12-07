@@ -153,17 +153,27 @@ def prepare_transitions(raw):
     d["N_even"] = (d.N%2==0).astype(float)
     d["A_even"] = (d.A%2==0).astype(float)
 
-    base = ["Z","N","A","N_prev","A_prev","Z_even","N_even","A_even","dNmagic_prev","dZmagic"]
+    d["A_surface"] = d.A**(2.0/3.0)
+    d["Coulomb_term"] = d.Z*(d.Z-1.0)/d.A**(1.0/3.0)
+    d["Asymmetry_term"] = (d.A-2.0*d.Z)**2/d.A
+    pair_sign = np.where((d.Z%2==0)&(d.N%2==0),1.0,
+                         np.where((d.Z%2==1)&(d.N%2==1),-1.0,0.0))
+    d["Pairing_term"] = pair_sign*d.A**(-0.75)
+
+    linear_base = ["Z","N","A","N_prev","A_prev","Z_even","N_even","A_even","dNmagic_prev","dZmagic"]
+    # Conventional nonlinear nuclear coordinates are included in the fair baseline.
+    # P_comp and P_pi are deterministic transforms of composition/parity, not new observations.
+    base = linear_base + ["Pcomp_prev","Ppi_prev","A_surface","Coulomb_term","Asymmetry_term","Pairing_term"]
     feature_sets = {
-        "baseline": base,
-        "P_only": base + ["P_prev"],
-        "box_index_only": base + ["n_prev"],
-        "P_and_box": base + ["P_prev", "n_prev"],
-        "P_comp_only": base + ["Pcomp_prev"],
-        "P_Z_only": base + ["PZ_prev"],
-        "P_pi_only": base + ["Ppi_prev"],
-        "Z_band_only": base + ["Z_band"],
-        "all_four_coordinates_and_box": base + ["P_prev","n_prev","Pcomp_prev","PZ_prev","Ppi_prev","Z_band"],
+        "linear_baseline": linear_base,
+        "conventional_baseline": base,
+        "linear_plus_Pcomp": linear_base + ["Pcomp_prev"],
+        "conventional_plus_P": base + ["P_prev"],
+        "conventional_plus_box_index": base + ["n_prev"],
+        "conventional_plus_P_and_box": base + ["P_prev","n_prev"],
+        "conventional_plus_PZ": base + ["PZ_prev"],
+        "conventional_plus_Z_band": base + ["Z_band"],
+        "full_coordinates_and_box": base + ["P_prev","n_prev","PZ_prev","Z_band"],
     }
     return d, base, feature_sets
 
@@ -273,7 +283,7 @@ def main():
         cz_map = dict(zip(v62_for_cz["Z"].astype(int), v62_for_cz["C_Z(%)"].astype(float)))
         trans["C_Z"] = trans["Z"].map(cz_map)
         feature_sets["C_Z_only"] = base + ["C_Z"]
-        feature_sets["all_coordinates_plus_CZ"] = feature_sets["all_four_coordinates_and_box"] + ["C_Z"]
+        feature_sets["all_coordinates_plus_CZ"] = feature_sets["full_coordinates_and_box"] + ["C_Z"]
 
     metric_rows = []
     predictions = {}
@@ -304,8 +314,8 @@ def main():
                  f"{len(feature_sets)} ablation models; baseline RMSE={baseline_rmse:.9g} u; "
                  f"full model ({full_label}) RMSE={full_rmse:.9g} u; "
                  f"RMSE reduction={gain:.3f}%. P is calculated from the previous isotope mass; "
-                 "P_comp, P_Z, P_pi and Z-band are deterministic transforms of variables already represented "
-                 "in the baseline (A/Z/N/parity), so their individual ablations are essential for interpretation.")
+                 "P_comp and P_pi are included in the conventional baseline as deterministic composition/parity transforms; "
+                 "P_Z and the user Z bands are tested beyond conventional shell-distance features.")
     free,fixed,avs,nsemf = semf_test(raw,args.folds)
     pd.DataFrame([free,fixed]).to_csv(out/"semf_volume_coefficient_test.csv",index=False)
     notes.append(f"SEMF volume coefficient: b*c^2={B_MEV:.9f} MeV; "
