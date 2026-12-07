@@ -25,6 +25,13 @@ jobs:
             --output ciaaw_isotopic_abundances_2024.html
           test -s ciaaw_isotopic_abundances_2024.html
           sha256sum ciaaw_isotopic_abundances_2024.html
+      - name: Download official CIAAW 2024 standard atomic weights
+        run: |
+          curl --fail --location --connect-timeout 10 --max-time 30 --retry 2 --retry-delay 2 \
+            "https://www.ciaaw.org/atomic-weights.htm" \
+            --output ciaaw_standard_atomic_weights_2024.html
+          test -s ciaaw_standard_atomic_weights_2024.html
+          sha256sum ciaaw_standard_atomic_weights_2024.html
       - name: Verify AME2020 source table exists
         run: |
           test -s PROJECTS/nuclear-isotope-audit/outputs/ame2020_parsed.csv
@@ -34,6 +41,7 @@ jobs:
           python PROJECTS/nuclear-isotope-audit/scripts/ciaaw_weighted_natural_mass_test.py \
             --ciaaw-html ciaaw_isotopic_abundances_2024.html \
             --ame-csv PROJECTS/nuclear-isotope-audit/outputs/ame2020_parsed.csv \
+            --standard-weights-html ciaaw_standard_atomic_weights_2024.html \
             --out-dir ciaaw_weighted_mass_outputs
       - uses: actions/upload-artifact@v4
         if: always()
