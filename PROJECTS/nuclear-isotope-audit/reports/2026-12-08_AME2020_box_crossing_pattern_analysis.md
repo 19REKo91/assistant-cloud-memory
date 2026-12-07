@@ -158,3 +158,13 @@ K, Ca, Cr, Mn, Fe, Kr, Sn, Sb, Gd, Tb, Dy, Bh, Hs, Mt, Ds, Rg, Cn.
 - `box_crossing_audit_summary.json`
 - `box_crossing_audit_report.md`
 - ملفات AME2020 وNUBASE2020 الأصلية ومخرجات التدقيق السابقة.
+
+
+## 11. Follow-up validation — phase shift and non-ground states
+
+After the crossing-pattern summary, two additional tests were completed:
+
+1. **Exact phase-shift null test:** the full factor-of-two grid was swept over all phases while the AME2020 masses remained fixed. For all numeric masses, the observed 56 crossing elements, four Z-runs, and maximum run length 20 were all ordinary relative to the phase distribution (exact phase probabilities for values at least as large: 0.3771, 0.5985, and 0.5613). The stable-only crossing count of six was also close to its phase mean of 6.0026. This does not support the claim that the selected b phase creates an unusual crossing pattern. See [the exact phase-shift report](./2026-12-08_box_boundary_phase_null_test.md).
+2. **NUBASE2020 non-ground states:** 2,213 of 2,229 non-ground-state records had numeric state mass excess; 16 did not. None of the 2,213 calculated state masses changed its integer box index relative to the AME2020 ground state of the same (Z,A) nuclide. The nearest state mass remained 91.7 MeV from a boundary. See [the non-ground-state audit](./2026-12-08_NUBASE2020_non_ground_state_box_audit.md).
+
+These follow-ups strengthen the robustness check for the integer box index, but they do not establish a physical mechanism or validate b as a physical constant.
