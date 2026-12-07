@@ -1,0 +1,269 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+Independent Binary Box v6.2 and scientific-claim audit.
+Requirements: Python 3.9+, numpy, pandas, matplotlib.
+Run at repository root:
+  python PROJECTS/nuclear-isotope-audit/scripts/binary_box_claim_audit.py
+Optional:
+  --skip-model-run --data PATH --output DIR --folds 5
+Does not edit the original model or historical results.
+"""
+import argparse, itertools, json, os, subprocess, sys
+from pathlib import Path
+import numpy as np
+import pandas as pd
+
+B = 0.01691
+U_TO_MEV = 931.49410242
+B_MEV = B * U_TO_MEV
+Z_LENGTHS = [4, 5, 8, 13, 24, 50]
+MAGIC_N = np.array([2, 8, 20, 28, 50, 82, 126, 184], float)
+MAGIC_Z = np.array([2, 8, 20, 28, 50, 82], float)
+
+def repo_root():
+    for p in [Path.cwd(), *Path.cwd().parents]:
+        if (p / "PROJECTS").is_dir() and (p / "MODEL_SOURCE_OF_TRUTH.md").exists():
+            return p
+    raise FileNotFoundError("Run this script from inside the repository.")
+
+def metrics(name, y, pred):
+    e = pred - y
+    den = np.sum((y - y.mean()) ** 2)
+    return {"model": name, "n": int(len(y)),
+            "RMSE": float(np.sqrt(np.mean(e ** 2))),
+            "MAE": float(np.mean(np.abs(e))),
+            "R2": float(1 - np.sum(e ** 2) / den) if den else float("nan")}
+
+def magic_dist(x, magic):
+    x = np.asarray(x, float)
+    return np.min(np.abs(x[:, None] - magic[None, :]), axis=1)
+
+def run_original(model, out):
+    run_dir = out / "v6_2_execution"
+    run_dir.mkdir(parents=True, exist_ok=True)
+    env = os.environ.copy()
+    env["MPLBACKEND"] = "Agg"
+    env["MPLCONFIGDIR"] = str(run_dir / "mplconfig")
+    p = subprocess.run([sys.executable, str(model)], cwd=run_dir, env=env,
+                       text=True, stdout=subprocess.PIPE,
+                       stderr=subprocess.STDOUT, timeout=240)
+    (run_dir / "v6_2_stdout.log").write_text(p.stdout, encoding="utf-8")
+    names = ["binary_box_data_v6_2.csv",
+             "01_binary_box_positions_v6_2.png",
+             "02_binary_box_map_v6_2.png",
+             "03_lead_208_position_v6_2.png",
+             "04_composition_bubble_map_v6_2.png"]
+    missing = [n for n in names if not (run_dir / n).exists()]
+    if p.returncode or missing:
+        raise RuntimeError("v6.2 run failed. Log: " + str(run_dir / "v6_2_stdout.log")
+                           + "; missing artifacts=" + repr(missing)
+                           + "; output tail:\n" + p.stdout[-4000:])
+    return run_dir
+
+def audit_v62(path):
+    d = pd.read_csv(path)
+    required = ["Z","A","M","N","Box(n)","L","U","P(%)","P_comp(%)","P_pi","C_Z(%)"]
+    miss = [c for c in required if c not in d]
+    if miss:
+        raise KeyError("v6.2 CSV missing columns: " + repr(miss))
+    z = d.Z.to_numpy(int); a = d.A.to_numpy(int); n = d.N.to_numpy(int)
+    m = d.M.to_numpy(float); l = d["L"].to_numpy(float); u = d.U.to_numpy(float)
+    box = d["Box(n)"].to_numpy(int)
+    cz = []
+    sg, sm = 0.0, 0.0
+    for gap, mass in zip(u-m, m):
+        sg += gap; sm += mass; cz.append(100*sg/sm)
+    checks = {
+        "118 rows": len(d) == 118,
+        "Z exactly 1..118": np.array_equal(z, np.arange(1,119)),
+        "L <= M < U": bool(np.all((l <= m) & (m < u))),
+        "P formula": bool(np.allclose(d["P(%)"], 100*(m-l)/l)),
+        "P_comp formula": bool(np.allclose(d["P_comp(%)"], 100*z/a)),
+        "P_pi is neutron parity": bool(np.array_equal(d.P_pi.to_numpy(int), np.where(n%2==0,1,-1))),
+        "C_Z cumulative identity": bool(np.allclose(d["C_Z(%)"], cz, rtol=1e-10, atol=1e-10)),
+        "C_Z monotonic": bool(np.all(np.diff(d["C_Z(%)"]) >= -1e-12)),
+        "b=0.01691 in L": bool(np.allclose(l, B*2.0**box)),
+    }
+    return d, checks
+
+def prepare_transitions(raw):
+    required = ["Z","A","N","AME_atomic_mass_u","Delta_N_from_previous",
+                "Has_previous_isotope","Delta_binding_defect_u","AME_match",
+                "AME_mass_excess_estimated","Ground_state_candidate"]
+    miss = [c for c in required if c not in raw]
+    if miss: raise KeyError("Dataset missing columns: " + repr(miss))
+    d = raw.sort_values(["Z","N"]).copy()
+    d["M_prev"] = d.groupby("Z")["AME_atomic_mass_u"].shift(1)
+    d["N_prev"] = d.groupby("Z")["N"].shift(1)
+    d["A_prev"] = d.groupby("Z")["A"].shift(1)
+    # Predict the next observed transition using previous-isotope box features only.
+    d["n_prev"] = np.floor(np.log2(d.M_prev / B))
+    d["L_prev"] = B * 2.0**d.n_prev
+    d["P_prev"] = 100*(d.M_prev-d.L_prev)/d.L_prev
+    d["Pcomp_prev"] = 100*d.Z/d.A_prev
+    d["Ppi_prev"] = np.where(d.N_prev % 2 == 0, 1.0, -1.0)
+    d["dNmagic_prev"] = magic_dist(d.N_prev.fillna(0), MAGIC_N)
+    d["dZmagic"] = magic_dist(d.Z, MAGIC_Z)
+    d["Z_band"] = np.select([d.Z<=4,d.Z<=9,d.Z<=17,d.Z<=30,d.Z<=54,d.Z<=104],
+                            [1,2,3,4,5,6], default=0)
+    ok = ((d.Delta_N_from_previous == 1) & d.Has_previous_isotope.astype(bool)
+          & d.AME_match.astype(bool) & (~d.AME_mass_excess_estimated.astype(bool))
+          & d.Ground_state_candidate.astype(bool) & (d.Z<=104)
+          & np.isfinite(d.Delta_binding_defect_u) & np.isfinite(d.M_prev))
+    d = d.loc[ok].copy()
+    d["Z_even"] = (d.Z%2==0).astype(float)
+    d["N_even"] = (d.N%2==0).astype(float)
+    d["A_even"] = (d.A%2==0).astype(float)
+    base = ["Z","N","A","N_prev","A_prev","Z_even","N_even","A_even","dNmagic_prev","dZmagic"]
+    extra = base + ["P_prev","n_prev","Pcomp_prev","Ppi_prev","Z_band"]
+    return d, base, extra
+
+def grouped_ridge(d, features, folds):
+    y = d.Delta_binding_defect_u.to_numpy(float)
+    X = d[features].to_numpy(float)
+    zs = np.sort(d.Z.unique())
+    foldmap = {int(z): i % folds for i,z in enumerate(zs)}
+    fid = d.Z.map(foldmap).to_numpy(int)
+    pred = np.full(len(d), np.nan)
+    for f in range(folds):
+        tr, te = fid != f, fid == f
+        if tr.sum() <= X.shape[1] or not te.any(): continue
+        mu, sd = X[tr].mean(0), X[tr].std(0)
+        sd[sd==0] = 1
+        xt, xv = (X[tr]-mu)/sd, (X[te]-mu)/sd
+        ym = y[tr].mean()
+        beta = np.linalg.solve(xt.T@xt + 1e-3*np.eye(xt.shape[1]), xt.T@(y[tr]-ym))
+        pred[te] = xv@beta + ym
+    valid = np.isfinite(pred)
+    return metrics("model", y[valid], pred[valid]), pred, valid
+
+def boundary_permutation(d):
+    z = d.Z.to_numpy(int)
+    y = np.abs(d.Delta_binding_defect_u.to_numpy(float))
+    overall = y.mean()
+    def score(widths):
+        start, s = 1, 0.0
+        for width in widths:
+            stop = start+width-1
+            v = y[(z>=start)&(z<=stop)]
+            if len(v): s += len(v)*(v.mean()-overall)**2
+            start = stop+1
+        return s
+    obs = score(Z_LENGTHS)
+    vals = [score(p) for p in itertools.permutations(Z_LENGTHS)]
+    ge = sum(v >= obs-1e-15 for v in vals)
+    return {"observed_score":float(obs),"permutations":len(vals),
+            "equal_or_greater":int(ge),"p_exact":ge/len(vals),
+            "rank_descending":1+sum(v>obs+1e-15 for v in vals)}
+
+def semf_test(raw, folds):
+    d = raw[(raw.AME_match.astype(bool))
+            & (~raw.AME_mass_excess_estimated.astype(bool))
+            & raw.Ground_state_candidate.astype(bool)].copy()
+    d["Binding_energy_total_MeV"] = pd.to_numeric(d.Binding_energy_total_MeV, errors="coerce")
+    d = d[np.isfinite(d.Binding_energy_total_MeV)].copy()
+    A, Z = d.A.to_numpy(float), d.Z.to_numpy(float)
+    N = A-Z
+    pair_sign = np.where((Z%2==0)&(N%2==0),1.0,np.where((Z%2==1)&(N%2==1),-1.0,0.0))
+    X = np.column_stack([A,A**(2/3),Z*(Z-1)/A**(1/3),(A-2*Z)**2/A,pair_sign*A**(-0.75)])
+    y = d.Binding_energy_total_MeV.to_numpy(float)
+    zvals = np.sort(d.Z.unique()); fmap = {int(z):i%folds for i,z in enumerate(zvals)}
+    fid = d.Z.map(fmap).to_numpy(int)
+    pf, px = np.full(len(d),np.nan),np.full(len(d),np.nan)
+    avs = []
+    for f in range(folds):
+        tr,te = fid!=f,fid==f
+        if tr.sum()<=5 or not te.any(): continue
+        cf,*_ = np.linalg.lstsq(X[tr],y[tr],rcond=None)
+        pf[te] = X[te]@cf; avs.append(float(cf[0]))
+        rest,*_ = np.linalg.lstsq(X[tr,1:],y[tr]-B_MEV*X[tr,0],rcond=None)
+        px[te] = B_MEV*X[te,0] + X[te,1:]@rest
+    valid = np.isfinite(pf)&np.isfinite(px)
+    return (metrics("free aV",y[valid],pf[valid]),
+            metrics("aV fixed to b*c2",y[valid],px[valid]), avs, len(d))
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--skip-model-run", action="store_true")
+    ap.add_argument("--data", type=Path, default=None)
+    ap.add_argument("--output", type=Path, default=Path("audit_outputs"))
+    ap.add_argument("--folds", type=int, default=5)
+    args = ap.parse_args()
+    root = repo_root()
+    out = args.output if args.output.is_absolute() else root/args.output
+    out.mkdir(parents=True,exist_ok=True)
+    data_path = args.data or root/"PROJECTS/nuclear-isotope-audit/outputs/isotope_cumulative_steps_clean.csv"
+    if not data_path.is_absolute(): data_path = root/data_path
+    model_path = root/"PROJECTS/element-mass-doubling/binary_box_model_v6_2.py"
+    notes = []
+    v62csv = out/"v6_2_execution/binary_box_data_v6_2.csv"
+    if not args.skip_model_run:
+        if not model_path.exists(): raise FileNotFoundError(model_path)
+        run_dir = run_original(model_path,out)
+        v62csv = run_dir/"binary_box_data_v6_2.csv"
+        notes.append("v6.2 execution: PASS; exit code 0; CSV and four PNG artifacts created.")
+    else:
+        notes.append("v6.2 execution skipped by option.")
+    if v62csv.exists():
+        v62, checks = audit_v62(v62csv)
+        notes.append("v6.2 CSV integrity:\n"+ "\n".join(
+            ("PASS" if v else "FAIL")+" — "+k for k,v in checks.items()))
+        v62.to_csv(out/"v6_2_recalculated_check.csv",index=False)
+    else:
+        notes.append("v6.2 output CSV not found; output integrity tests skipped.")
+
+    raw = pd.read_csv(data_path,low_memory=False)
+    trans,base,extra = prepare_transitions(raw)
+    perm = boundary_permutation(trans)
+    notes.append(f"Z boundaries: bands 1–4, 5–9, 10–17, 18–30, 31–54, 55–104; "
+                 f"n={len(trans)}; 720 permutations; p={perm['p_exact']:.6f}; "
+                 f"rank={perm['rank_descending']}.")
+    m0,p0,v0 = grouped_ridge(trans,base,args.folds)
+    m1,p1,v1 = grouped_ridge(trans,extra,args.folds)
+    if not np.array_equal(v0,v1): raise RuntimeError("CV rows differ between models.")
+    gain = (m0["RMSE"]-m1["RMSE"])/m0["RMSE"]*100
+    pd.DataFrame([m0|{"model":"baseline"},m1|{"model":"baseline + lagged box features"}]).to_csv(
+        out/"grouped_prediction_metrics.csv",index=False)
+    pred = trans[["Z","Symbol","A","N","Delta_binding_defect_u","P_prev","n_prev","Pcomp_prev","Z_band"]].copy()
+    pred["pred_baseline"],pred["pred_box_augmented"] = p0,p1
+    pred.to_csv(out/"grouped_prediction_rows.csv",index=False)
+    notes.append("Grouped Z-holdout prediction (signed Delta_binding_defect_u): "
+                 f"baseline RMSE={m0['RMSE']:.9g} u, MAE={m0['MAE']:.9g} u; "
+                 f"augmented RMSE={m1['RMSE']:.9g} u, MAE={m1['MAE']:.9g} u; "
+                 f"RMSE change={gain:.3f}%. Features added are calculated from the PREVIOUS isotope.")
+    free,fixed,avs,nsemf = semf_test(raw,args.folds)
+    pd.DataFrame([free,fixed]).to_csv(out/"semf_volume_coefficient_test.csv",index=False)
+    notes.append(f"SEMF volume coefficient: b*c^2={B_MEV:.9f} MeV; "
+                 f"free aV per held-out-Z fold={','.join(f'{x:.6f}' for x in avs)} MeV; "
+                 f"free RMSE={free['RMSE']:.9g} MeV; fixed-b RMSE={fixed['RMSE']:.9g} MeV; "
+                 f"rows={nsemf}.")
+    comp = raw[["Z","A"]].dropna()
+    comp = comp[(comp.A>0)&(comp.Z>0)&(comp.Z<=comp.A)]
+    pooled = comp.Z.sum()/comp.A.sum()*100
+    mean_ratio = (comp.Z/comp.A).mean()*100
+    notes.append(f"Composition diagnostic (not natural-abundance weighted): pooled proton share={pooled:.6f}%; "
+                 f"equal-weight mean Z/A={mean_ratio:.6f}%.")
+    summary = {"b_u":B,"b_equivalent_MeV":B_MEV,"boundary_permutation":perm,
+               "prediction_baseline":m0,"prediction_augmented":m1,
+               "relative_RMSE_change_percent":gain,
+               "SEMF_free":free,"SEMF_fixed_b":fixed,"SEMF_free_av_folds_MeV":avs}
+    (out/"audit_summary.json").write_text(json.dumps(summary,indent=2),encoding="utf-8")
+    report = ["# Binary Box Model — Independent Audit","",
+              "Execution and arithmetic checks are separate from scientific validation.","",
+              f"- b = {B} u = {B_MEV:.9f} MeV under the u-to-MeV conversion.",""]
+    for x in notes: report += [x,""]
+    report += ["## Interpretation limits","",
+      "- A successful v6.2 run proves only that the program executes and emits its expected files.",
+      "- The SEMF comparison tests whether fixing the volume coefficient to b*c² predicts held-out Z as well as a freely fitted coefficient; it cannot prove a literal nuclear brick.",
+      "- The grouped prediction test holds out whole elements and uses lagged (previous-isotope) box features to reduce direct target leakage.",
+      "- The Z-boundary permutation test compares the user's fixed band widths against all 720 rearrangements.",
+      "- C_Z is checked as the cumulative geometric identity used in the code; monotonicity does not make it a measured mass defect or binding energy.",
+      "- The isotope compilation is not an abundance-weighted sample; composition ratios here cannot establish a universal cosmic or nuclear 42/58 law.",
+      "- P, P_comp, P_Z and P_pi are not all independent coordinates: several are deterministic transforms of A, Z, N or M. Predictive gain must be interpreted accordingly.",""]
+    (out/"binary_box_independent_audit.md").write_text("\n".join(report),encoding="utf-8")
+    print("\n".join(report))
+    print("\nSaved outputs to:",out)
+
+if __name__=="__main__":
+    main()
