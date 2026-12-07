@@ -388,6 +388,35 @@ def main():
     range_df.to_csv(out/"ciaaw_range_composition_box_sensitivity.csv", index=False)
     pd.DataFrame(range_missing_mass).to_csv(out/"ciaaw_range_composition_missing_masses.csv", index=False)
 
+    # Focused Ga uncertainty propagation: for a two-isotope composition whose
+    # fractions sum to one, the abundance errors are perfectly anticorrelated.
+    ga_items = sorted([x for x in entries if x["Z"] == 31], key=lambda x: x["A"])
+    ga_uncertainty_rows = []
+    if len(ga_items) == 2 and all(x["abundance_unc"] is not None for x in ga_items):
+        p1, p2 = ga_items[0]["abundance"], ga_items[1]["abundance"]
+        u1, u2 = ga_items[0]["abundance_unc"], ga_items[1]["abundance_unc"]
+        if abs((p1+p2)-1.0) > 1e-10 or abs(u1-u2) > 1e-12:
+            raise RuntimeError("Ga two-isotope uncertainty assumptions are not satisfied.")
+        ga_mass = p1*ga_items[0]["isotope_mass_u"] + p2*ga_items[1]["isotope_mass_u"]
+        ga_u_mass = abs(ga_items[1]["isotope_mass_u"]-ga_items[0]["isotope_mass_u"])*u1
+        ga_n, ga_L, ga_U, ga_P = box(ga_mass)
+        ga_lower_1s, ga_upper_1s = ga_mass-ga_u_mass, ga_mass+ga_u_mass
+        ga_lower_95, ga_upper_95 = ga_mass-1.96*ga_u_mass, ga_mass+1.96*ga_u_mass
+        ga_uncertainty_rows.append({
+            "Z":31,"Symbol":"Ga","isotope_1":f'Ga-{ga_items[0]["A"]}',
+            "isotope_2":f'Ga-{ga_items[1]["A']}',
+            "abundance_1":p1,"abundance_2":p2,"abundance_standard_uncertainty":u1,
+            "weighted_mass_u":ga_mass,"weighted_mass_standard_uncertainty_u":ga_u_mass,
+            "weighted_mass_1sigma_low_u":ga_lower_1s,"weighted_mass_1sigma_high_u":ga_upper_1s,
+            "weighted_mass_approx_95_low_u":ga_lower_95,"weighted_mass_approx_95_high_u":ga_upper_95,
+            "box_n":ga_n,"box_lower_boundary_u":ga_L,"distance_to_boundary_u":ga_mass-ga_L,
+            "boundary_distance_in_sigma":(ga_mass-ga_L)/ga_u_mass,
+            "box_unchanged_at_1sigma":box(ga_lower_1s)[0]==ga_n and box(ga_upper_1s)[0]==ga_n,
+            "box_unchanged_at_approx_95":box(ga_lower_95)[0]==ga_n and box(ga_upper_95)[0]==ga_n
+        })
+    ga_uncertainty_df = pd.DataFrame(ga_uncertainty_rows)
+    ga_uncertainty_df.to_csv(out/"ga_weighted_mass_abundance_uncertainty_check.csv", index=False)
+
     lines=[
       "# CIAAW 2024 weighted natural mass vs isotope-level Binary Box comparison",
       "",
@@ -410,6 +439,7 @@ def main():
       f"- Other excluded isotope rows: {sum(1 for x in exclusions if not x['reason'].startswith('element_has_CIAAW_range'))}.",
       f"- Range-valued elements with feasible mass envelopes: {int((range_df['status']=='ok').sum()) if len(range_df) else 0}.",
       f"- Range-valued elements whose feasible mass envelope crosses a box boundary: {int((~range_df.loc[range_df['status']=='ok','box_stable']).sum()) if len(range_df) else 0}.",
+      f"- Ga abundance-uncertainty propagation: {'completed' if len(ga_uncertainty_df)==1 else 'not available'}.",
       "",
       "## Interpretation limits",
       "This is a descriptive sensitivity comparison of two mass representations, not a test that the weighted mass is a physical isotope or a new nuclear state. A different box assignment, if present, reflects the weighted average crossing a mathematical boundary. It does not by itself establish a nuclear mechanism.",
