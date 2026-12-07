@@ -44,10 +44,10 @@ def parse_standard_weight(raw):
     s = clean(raw)
     if not s or s in ("—", "-", "–"):
         return None, None, None, None, "missing"
-    interval = re.fullmatch(r"\\[([0-9.]+),([0-9.]+)\\]", s)
+    interval = re.fullmatch(r"\[([0-9.]+),([0-9.]+)\]", s)
     if interval:
         return None, None, float(interval.group(1)), float(interval.group(2)), "interval"
-    m = re.fullmatch(r"([0-9]+(?:\\.[0-9]+)?)(?:\\(([0-9]+)\\))?", s)
+    m = re.fullmatch(r"([0-9]+(?:\.[0-9]+)?)(?:\(([0-9]+)\))?", s)
     if not m:
         return None, None, None, None, "unparsed"
     value = float(m.group(1))
