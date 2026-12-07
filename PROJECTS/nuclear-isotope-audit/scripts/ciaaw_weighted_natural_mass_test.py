@@ -91,30 +91,38 @@ def main():
     # CIAAW groups all isotopes of an element inside multi-line A and abundance
     # cells. Split paired <br>-separated values instead of treating them as rows.
     raw_rows = []
+    last_z = last_symbol = last_element = None
     for tr in table_rows[header_index + 1:]:
         cells = tr.xpath("./th|./td")
         if not cells:
             continue
-        cell_values = [cell_lines(cell) for cell in cells]
-        if len(cell_values) < 5:
+        if len(cells) >= 5:
+            z_values = cell_lines(cells[0])
+            e_values = cell_lines(cells[1])
+            element_values = cell_lines(cells[2])
+            if not z_values or not e_values or not element_values:
+                continue
+            last_z, last_symbol, last_element = z_values[0], e_values[0], element_values[0]
+            a_values = cell_lines(cells[3])
+            abundance_values = cell_lines(cells[4])
+            notes_values = cell_lines(cells[5]) if len(cells) > 5 else []
+        elif len(cells) >= 2 and last_z is not None:
+            # Continuation rows in the CIAAW HTML contain only A and abundance;
+            # the element identity is inherited from the preceding element row.
+            a_values = cell_lines(cells[0])
+            abundance_values = cell_lines(cells[1])
+            notes_values = cell_lines(cells[2]) if len(cells) > 2 else []
+        else:
             continue
-        z_values = cell_values[0]
-        e_values = cell_values[1]
-        element_values = cell_values[2]
-        a_values = cell_values[3]
-        abundance_values = cell_values[4]
-        notes_values = cell_values[5] if len(cell_values) > 5 else []
         if not a_values or not abundance_values:
             continue
-        z = z_values[0] if z_values else ""
-        symbol = e_values[0] if e_values else ""
-        element = element_values[0] if element_values else ""
         count = max(len(a_values), len(abundance_values))
         for i in range(count):
             a = a_values[i] if i < len(a_values) else ""
             abundance = abundance_values[i] if i < len(abundance_values) else ""
             note = notes_values[0] if notes_values else ""
-            raw_rows.append([z, symbol, element, a, abundance, note])
+            raw_rows.append([last_z, last_symbol, last_element, a, abundance, note])
+
     table = pd.DataFrame(raw_rows, columns=["Z","E","Element","A","Representative isotopic composition","Notes"])
     table.to_csv(out/"ciaaw_raw_parsed_html_table.csv", index=False)
     print(f"CIAAW expanded isotope records={len(table)}; distinct element headers={table['Z'].nunique()}")
