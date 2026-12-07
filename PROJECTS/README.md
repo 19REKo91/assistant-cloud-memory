@@ -19,6 +19,7 @@
 المسار: [`PROJECTS/nuclear-isotope-audit/`](./nuclear-isotope-audit/)
 
 - [اختبار العشوائية المشروطة لبواقي النظائر المتساوية A](./nuclear-isotope-audit/reports/2026-12-05_isobar-brick-conditional-randomization-results.md) — 9,999 محاكاة؛ لا دلالة لاصطفاف 0.008u أو 0.016u بعد تصحيح اختيار الشبكة.
+- [تدقيق CIAAW 2024 Z=41–60](./nuclear-isotope-audit/reports/2026-12-07_CIAAW_2024_Z41-60_audit.md) — 86 سجل وفرة، مع التحقق من العلامات والاختيارات.
 
 ## 1. إطار المثلث الكوني
 
