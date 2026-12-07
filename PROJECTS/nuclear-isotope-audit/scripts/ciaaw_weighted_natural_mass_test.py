@@ -314,6 +314,80 @@ def main():
     )
     comparison.to_csv(out/"ciaaw_weighted_mass_vs_standard_atomic_weight.csv", index=False)
 
+    # Range-valued CIAAW compositions: solve conservative linear bounds subject
+    # only to each isotope's published interval and sum(abundances)=1.
+    range_groups = {}
+    range_missing_mass = []
+    for rec in table.to_dict("records"):
+        raw = clean(rec.get(vc, ""))
+        match = re.fullmatch(r"\[([0-9.]+),([0-9.]+)\]", raw)
+        if not match:
+            continue
+        z_text = clean(rec.get(zc, ""))
+        a_text = clean(rec.get(ac, ""))
+        symbol = clean(rec.get(ec, ""))
+        a_match = re.search(r"(\d+)", a_text)
+        if not z_text.isdigit() or not a_match:
+            continue
+        z, a = int(z_text), int(a_match.group(1))
+        mass = masses.get((z, a))
+        if mass is None:
+            range_missing_mass.append({"Z":z,"Symbol":symbol,"A":a,"reason":"AME_mass_missing"})
+            continue
+        range_groups.setdefault(z, {"Symbol":symbol,"items":[]})["items"].append({
+            "A":a,"low":float(match.group(1)),"high":float(match.group(2)),"mass":mass
+        })
+
+    range_rows = []
+    for z, info in sorted(range_groups.items()):
+        items = info["items"]
+        lows = [x["low"] for x in items]
+        highs = [x["high"] for x in items]
+        low_sum, high_sum = sum(lows), sum(highs)
+        if low_sum > 1.0 + 1e-12 or high_sum < 1.0 - 1e-12:
+            range_rows.append({"Z":z,"Symbol":info["Symbol"],"isotope_count":len(items),
+                "sum_lower_bounds":low_sum,"sum_upper_bounds":high_sum,"status":"infeasible_bounds"})
+            continue
+
+        def extremal_mass(order):
+            fractions = lows.copy()
+            remaining = max(0.0, 1.0 - low_sum)
+            for idx in order:
+                capacity = highs[idx] - lows[idx]
+                add = min(remaining, capacity)
+                fractions[idx] += add
+                remaining -= add
+            if remaining > 1e-10:
+                raise RuntimeError(f"Could not satisfy abundance sum for Z={z}; residual={remaining}")
+            return sum(frac * item["mass"] for frac, item in zip(fractions, items))
+
+        mass_min = extremal_mass(sorted(range(len(items)), key=lambda i: items[i]["mass"]))
+        mass_max = extremal_mass(sorted(range(len(items)), key=lambda i: items[i]["mass"], reverse=True))
+        n_min, L_min, U_min, P_min = box(mass_min)
+        n_max, L_max, U_max, P_max = box(mass_max)
+        guaranteed_major = None
+        for i, item in enumerate(items):
+            other_upper = max((x["high"] for j, x in enumerate(items) if j != i), default=-1.0)
+            if item["low"] > other_upper:
+                guaranteed_major = item
+                break
+        major_box_n = box(guaranteed_major["mass"])[0] if guaranteed_major else None
+        range_rows.append({
+            "Z":z,"Symbol":info["Symbol"],"isotope_count":len(items),
+            "sum_lower_bounds":low_sum,"sum_upper_bounds":high_sum,
+            "weighted_mass_min_u":mass_min,"weighted_mass_max_u":mass_max,
+            "box_n_min":n_min,"box_n_max":n_max,"box_stable":n_min==n_max,
+            "P_at_min_pct":P_min,"P_at_max_pct":P_max,
+            "guaranteed_most_abundant_isotope":f'{info["Symbol"]}-{guaranteed_major["A"]}' if guaranteed_major else "",
+            "guaranteed_major_box_n":major_box_n,
+            "min_box_matches_guaranteed_major":(n_min==major_box_n) if major_box_n is not None else None,
+            "max_box_matches_guaranteed_major":(n_max==major_box_n) if major_box_n is not None else None,
+            "status":"ok"
+        })
+    range_df = pd.DataFrame(range_rows)
+    range_df.to_csv(out/"ciaaw_range_composition_box_sensitivity.csv", index=False)
+    pd.DataFrame(range_missing_mass).to_csv(out/"ciaaw_range_composition_missing_masses.csv", index=False)
+
     lines=[
       "# CIAAW 2024 weighted natural mass vs isotope-level Binary Box comparison",
       "",
@@ -334,6 +408,8 @@ def main():
       f"- Weighted masses within CIAAW standard-weight uncertainty/interval: {int(comparison['within_standard_weight_band'].sum())}.",
       f"- Elements excluded due to CIAAW range compositions: {sum(1 for x in exclusions if x['reason'].startswith('element_has_CIAAW_range'))}.",
       f"- Other excluded isotope rows: {sum(1 for x in exclusions if not x['reason'].startswith('element_has_CIAAW_range'))}.",
+      f"- Range-valued elements with feasible mass envelopes: {int((range_df['status']=='ok').sum()) if len(range_df) else 0}.",
+      f"- Range-valued elements whose feasible mass envelope crosses a box boundary: {int((~range_df.loc[range_df['status']=='ok','box_stable']).sum()) if len(range_df) else 0}.",
       "",
       "## Interpretation limits",
       "This is a descriptive sensitivity comparison of two mass representations, not a test that the weighted mass is a physical isotope or a new nuclear state. A different box assignment, if present, reflects the weighted average crossing a mathematical boundary. It does not by itself establish a nuclear mechanism.",
