@@ -189,6 +189,27 @@ def main():
             "AME_mass_estimated": match["AME_mass_estimated"] if match else "",
             "box_n_AME": match["n"] if match else "", "box_n_v6_2": box(float(chosen["M"]))[0]})
 
+    curated_rows = [x for x in ame_rows if x["curated_ground_state_match"]]
+    curated_abs_diffs = [abs(float(x["curated_mass_difference_u"])) for x in curated_rows]
+    stable_rows = [x for x in curated_rows if str(x["NUBASE_half_life_text"]).strip().lower() == "stbl"]
+    stable_by_z = defaultdict(list)
+    for row in stable_rows:
+        stable_by_z[row["Z"]].append(row)
+    stable_multi_box = []
+    for z, arr in sorted(stable_by_z.items()):
+        box_values = sorted({x["n"] for x in arr})
+        if len(box_values) > 1:
+            stable_multi_box.append({
+                "Z": z, "Symbol": arr[0]["Symbol"],
+                "stable_nuclide_rows": len(arr), "box_n_values": box_values
+            })
+    box_invariant_violations = sum(
+        not (x["L_u"] <= x["mass_u"] < x["U_u"] and 0.0 <= x["P_percent"] < 100.0)
+        for x in ame_rows
+    )
+    if box_invariant_violations:
+        raise RuntimeError(f"Binary Box invariant failed for {box_invariant_violations} AME rows")
+
     args.out_dir.mkdir(parents=True, exist_ok=True)
     write_csv(args.out_dir / "ame2020_all_nuclide_box_positions.csv", isotope_output)
     write_csv(args.out_dir / "ame2020_element_isotope_sensitivity.csv", element_output)
@@ -221,7 +242,15 @@ def main():
         "v6_2_selected_isotopes_found": sum(x["found_in_AME2020_numeric_mass_table"] for x in selected_output),
         "v6_2_selected_isotopes_missing": [x for x in selected_output if not x["found_in_AME2020_numeric_mass_table"]],
         "max_abs_selected_mass_difference_u": max(mass_diffs) if mass_diffs else None,
-        "curated_ground_state_matches_in_full_AME_table": sum(bool(x["curated_ground_state_match"]) for x in ame_rows),
+        "curated_ground_state_matches_in_full_AME_table": len(curated_rows),
+        "curated_mass_max_abs_difference_u": max(curated_abs_diffs) if curated_abs_diffs else None,
+        "curated_mass_differences_over_1e-12_u": sum(x > 1e-12 for x in curated_abs_diffs),
+        "stable_nubase_matched_nuclide_rows": len(stable_rows),
+        "stable_nubase_matched_elements": len(stable_by_z),
+        "stable_nubase_elements_spanning_multiple_boxes": stable_multi_box,
+        "binary_box_invariant_violations": box_invariant_violations,
+        "nuclides_with_P_below_1_percent": sum(x["P_percent"] < 1.0 for x in ame_rows),
+        "nuclides_with_P_above_99_percent": sum(x["P_percent"] > 99.0 for x in ame_rows),
         "elements_spanning_multiple_boxes": sum(x["distinct_box_count"] > 1 for x in element_output),
         "elements_with_all_included_nuclides_in_one_box": sum(x["distinct_box_count"] == 1 for x in element_output),
         "C_Z_replacement_scenarios": len(ame_rows),
