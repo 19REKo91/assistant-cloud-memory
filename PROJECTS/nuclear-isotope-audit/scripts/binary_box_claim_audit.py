@@ -95,21 +95,21 @@ def prepare_transitions(raw):
     miss = [c for c in required if c not in raw]
     if miss: raise KeyError("Dataset missing columns: " + repr(miss))
 
-    # First restrict to the approved ground-state, AME-matched records.
-    # Only then build the isotope lookup, so excited-state rows cannot become
-    # the apparent predecessor of a ground-state isotope.
     d = raw.copy()
     for col in ["Z","A","N","Previous_N","Previous_A","AME_atomic_mass_u",
                 "Delta_N_from_previous","Delta_binding_defect_u"]:
         d[col] = pd.to_numeric(d[col], errors="coerce")
-    eligible = d[
+
+    # Build predecessor lookup from all AME-matched ground-state records,
+    # including estimated predecessor masses. The target transition itself
+    # retains the established clean-record filter below.
+    lookup_rows = d[
         d.AME_match.astype(bool)
-        & (~d.AME_mass_excess_estimated.astype(bool))
         & d.Ground_state_candidate.astype(bool)
         & (d.Z <= 104)
+        & np.isfinite(d.AME_atomic_mass_u)
     ].copy()
-
-    previous = eligible[["Z","N","A","AME_atomic_mass_u"]].copy()
+    previous = lookup_rows[["Z","N","A","AME_atomic_mass_u"]].copy()
     if previous.duplicated(["Z","N"]).any():
         duplicates = previous.loc[previous.duplicated(["Z","N"], keep=False), ["Z","N"]]
         raise ValueError("Multiple eligible ground-state mass records for (Z,N): "
@@ -118,7 +118,9 @@ def prepare_transitions(raw):
         "N":"N_prev_lookup", "A":"A_prev_lookup", "AME_atomic_mass_u":"M_prev"
     })
 
-    d = eligible.merge(
+    # Target rows preserve the clean subset used in the earlier isotope-step audit.
+    targets = lookup_rows[~lookup_rows.AME_mass_excess_estimated.astype(bool)].copy()
+    d = targets.merge(
         previous,
         left_on=["Z","Previous_N"],
         right_on=["Z","N_prev_lookup"],
@@ -137,7 +139,7 @@ def prepare_transitions(raw):
     )
     d = d.loc[keep].copy()
 
-    # Every box feature is computed from the explicitly matched previous isotope.
+    # Every lagged box feature is calculated from the explicitly matched prior isotope.
     d["n_prev"] = np.floor(np.log2(d.M_prev / B))
     d["L_prev"] = B * 2.0**d.n_prev
     d["P_prev"] = 100*(d.M_prev-d.L_prev)/d.L_prev
@@ -161,8 +163,6 @@ def prepare_transitions(raw):
     d["Pairing_term"] = pair_sign*d.A**(-0.75)
 
     linear_base = ["Z","N","A","N_prev","A_prev","Z_even","N_even","A_even","dNmagic_prev","dZmagic"]
-    # Conventional nonlinear nuclear coordinates are included in the fair baseline.
-    # P_comp and P_pi are deterministic transforms of composition/parity, not new observations.
     base = linear_base + ["Pcomp_prev","Ppi_prev","A_surface","Coulomb_term","Asymmetry_term","Pairing_term"]
     feature_sets = {
         "linear_baseline": linear_base,
