@@ -10,6 +10,7 @@ on:
 jobs:
   compare:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -19,7 +20,7 @@ jobs:
         run: python -m pip install --upgrade pandas lxml
       - name: Download official CIAAW 2024 table
         run: |
-          curl --fail --location --retry 3 \
+          curl --fail --location --connect-timeout 10 --max-time 30 --retry 2 --retry-delay 2 \
             "https://www.ciaaw.org/isotopic-abundances.htm" \
             --output ciaaw_isotopic_abundances_2024.html
           test -s ciaaw_isotopic_abundances_2024.html
