@@ -41,7 +41,9 @@ def parse_ame(path):
             continue
         rows.append({"Z": z, "A": a, "N": n, "Symbol": fields[4], "NZ_field": nz,
             "mass_u": mass_u, "mass_uncertainty_u": uncertainty_u,
-            "AME_mass_estimated": "#" in raw,
+            "AME_mass_estimated": ("#" in fields[-3] or "#" in fields[-2]),
+            "AME_uncertainty_estimated": "#" in fields[-1],
+            "AME_any_field_estimated": "#" in raw,
             "AME_annotation": fields[5] if len(fields) > 5 else "",
             "source_line": line_no, "raw_line": raw})
     return rows, excluded, data_lines
@@ -67,6 +69,7 @@ def load_curated(path):
                 key = (int(row["Z"]), int(row["A"]))
                 result[key] = {"Half_life_text": row.get("Half_life_text", ""),
                     "Quality_class": row.get("Quality_class", ""),
+                    "AME_atomic_mass_estimated": row.get("AME_atomic_mass_estimated", "").strip().lower() == "true",
                     "curated_mass_u": float(row["AME_atomic_mass_u"])}
             except (KeyError, ValueError, TypeError):
                 continue
@@ -137,11 +140,15 @@ def main():
                 "Z": row["Z"], "Symbol": row["Symbol"], "A": row["A"], "N": row["N"],
                 "Isotope": f'{row["Symbol"]}-{row["A"]}', "mass_u": row["mass_u"],
                 "mass_uncertainty_u": row["mass_uncertainty_u"],
-                "AME_mass_estimated": row["AME_mass_estimated"], "n": row["n"],
+                "AME_mass_estimated": row["AME_mass_estimated"],
+                "AME_uncertainty_estimated": row["AME_uncertainty_estimated"],
+                "AME_any_field_estimated": row["AME_any_field_estimated"], "n": row["n"],
                 "L_u": row["L_u"], "U_u": row["U_u"], "P_percent": row["P_percent"],
                 "curated_ground_state_match": row["curated_ground_state_match"],
                 "NUBASE_half_life_text": row["NUBASE_half_life_text"],
                 "curated_quality_class": row["curated_quality_class"],
+                "curated_AME_atomic_mass_estimated": curated.get((row["Z"], row["A"]), {}).get("AME_atomic_mass_estimated", ""),
+                "curated_mass_estimate_flag_matches": (row["AME_mass_estimated"] == curated[(row["Z"], row["A"])]["AME_atomic_mass_estimated"]) if (row["Z"], row["A"]) in curated else "",
                 "curated_mass_difference_u": row["curated_mass_difference_u"],
                 "source_line": row["source_line"]})
             gap = mass_sum = 0.0
@@ -206,6 +213,10 @@ def main():
         "Z_min": min(covered_z), "Z_max": max(covered_z),
         "A_min": min(x["A"] for x in ame_rows), "A_max": max(x["A"] for x in ame_rows),
         "estimated_mass_rows": sum(bool(x["AME_mass_estimated"]) for x in ame_rows),
+        "estimated_mass_uncertainty_rows": sum(bool(x["AME_uncertainty_estimated"]) for x in ame_rows),
+        "rows_with_any_hash_marker_in_any_AME_field": sum(bool(x["AME_any_field_estimated"]) for x in ame_rows),
+        "curated_atomic_mass_estimate_flag_agreements": sum(x["AME_mass_estimated"] == curated[(x["Z"], x["A"])]["AME_atomic_mass_estimated"] for x in ame_rows if (x["Z"], x["A"]) in curated),
+        "curated_atomic_mass_estimate_flag_disagreements": sum(x["AME_mass_estimated"] != curated[(x["Z"], x["A"])]["AME_atomic_mass_estimated"] for x in ame_rows if (x["Z"], x["A"]) in curated),
         "duplicate_Z_A_keys": duplicate_keys,
         "v6_2_selected_isotopes_found": sum(x["found_in_AME2020_numeric_mass_table"] for x in selected_output),
         "v6_2_selected_isotopes_missing": [x for x in selected_output if not x["found_in_AME2020_numeric_mass_table"]],
