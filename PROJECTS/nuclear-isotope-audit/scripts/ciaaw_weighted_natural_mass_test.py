@@ -260,7 +260,7 @@ def main():
       "- Elements lacking CIAAW abundance entries are not assigned synthetic abundances.",
       "",
       "## Results",
-      f"- CIAAW parsed HTML table segments: {len(matching_tables)}; combined rows: {len(table)}.",
+      f"- CIAAW isotope records parsed after HTML repair: {len(table)} across {table['Z'].nunique()} elements.",
       f"- Distinct CIAAW elements with usable point-valued compositions: {df['Z'].nunique()}.",
       f"- Elements with point-valued compositions and complete AME isotope masses: {len(df)}.",
       f"- Elements with weighted mass in same binary box as most-abundant isotope: {int(df['same_box_as_major'].sum()) if len(df) else 0}.",
@@ -279,6 +279,8 @@ def main():
     if len(df)==0: raise RuntimeError("No eligible elements were analyzed.")
     if not (df["weighted_natural_mass_u"] >= df["weighted_L_u"]).all() or not (df["weighted_natural_mass_u"] < df["weighted_U_u"]).all():
         raise RuntimeError("Binary box invariant failed for a weighted natural mass.")
+    if not df["abundance_sum_raw"].between(0.98, 1.02).all():
+        raise RuntimeError("A point-valued CIAAW composition has an abundance sum outside 0.98–1.02.")
     print(f"PASS: {len(df)} weighted-mass rows; all L <= M < U; outputs in {out}")
 
 if __name__=="__main__":
