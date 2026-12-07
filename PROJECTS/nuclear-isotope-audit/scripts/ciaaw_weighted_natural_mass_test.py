@@ -52,7 +52,7 @@ def main():
     html = Path(args.ciaaw_html).read_text(encoding="utf-8", errors="replace")
     # CIAAW page HTML omits opening <tr> tags before some rowspan element groups.
     # Restore only those structurally missing row starts before DOM parsing.
-    html = re.sub(r"</tr>\\s*(?=<td\\b[^>]*\\browspan\\s*=)", "</tr><tr>", html, flags=re.IGNORECASE)
+    html = re.sub(r"</tr>\s*(?=<td\b[^>]*\browspan\s*=)", "</tr><tr>", html, flags=re.IGNORECASE)
     document = lxml_html.fromstring(html)
     target_table = None
     header_index = None
