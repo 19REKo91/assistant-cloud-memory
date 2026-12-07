@@ -40,10 +40,27 @@ def box(m):
     P = (m - L) / L * 100.0
     return n, L, U, P
 
+def parse_standard_weight(raw):
+    s = clean(raw)
+    if not s or s in ("—", "-", "–"):
+        return None, None, None, None, "missing"
+    interval = re.fullmatch(r"\\[([0-9.]+),([0-9.]+)\\]", s)
+    if interval:
+        return None, None, float(interval.group(1)), float(interval.group(2)), "interval"
+    m = re.fullmatch(r"([0-9]+(?:\\.[0-9]+)?)(?:\\(([0-9]+)\\))?", s)
+    if not m:
+        return None, None, None, None, "unparsed"
+    value = float(m.group(1))
+    decimals = len(m.group(1).split(".")[1]) if "." in m.group(1) else 0
+    uncertainty = (int(m.group(2)) * 10.0 ** -decimals) if m.group(2) else (0.5 * 10.0 ** -decimals)
+    return value, uncertainty, None, None, "point"
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--ciaaw-html", required=True)
     ap.add_argument("--ame-csv", required=True)
+    ap.add_argument("--standard-weights-html", required=True)
     ap.add_argument("--out-dir", required=True)
     args = ap.parse_args()
     out = Path(args.out_dir); out.mkdir(parents=True, exist_ok=True)
@@ -249,6 +266,50 @@ def main():
     pd.DataFrame(exclusions).to_csv(out/"ciaaw_exclusions_and_ranges.csv",index=False)
 
     df=pd.DataFrame(rows)
+
+    # Independent consistency check against CIAAW's 2024 standard atomic weights.
+    standard_html = Path(args.standard_weights_html).read_text(encoding="utf-8", errors="replace")
+    standard_doc = lxml_html.fromstring(standard_html)
+    standard_rows = []
+    header_found = False
+    for candidate in standard_doc.xpath("//table"):
+        candidate_rows = candidate.xpath(".//tr")
+        for idx, tr in enumerate(candidate_rows):
+            vals = [" ".join(x.text_content().split()) for x in tr.xpath("./th|./td")]
+            norm = [clean(x).lower() for x in vals]
+            if "z" in norm and "symbol" in norm and "element" in norm and any("standardatomicweight" in x for x in norm):
+                header_found = True
+                for data_tr in candidate_rows[idx + 1:]:
+                    cells = data_tr.xpath("./th|./td")
+                    v = [" ".join(x.text_content().split()) for x in cells]
+                    if len(v) < 4 or not clean(v[0]).isdigit():
+                        continue
+                    z = int(clean(v[0]))
+                    value, unc, low, high, status = parse_standard_weight(v[3])
+                    standard_rows.append({"Z":z,"Symbol":clean(v[1]),"standard_weight_raw":clean(v[3]),
+                        "standard_weight_value":value,"standard_weight_uncertainty":unc,
+                        "standard_weight_low":low,"standard_weight_high":high,"standard_weight_status":status})
+                break
+        if header_found:
+            break
+    if not header_found:
+        raise RuntimeError("Could not identify CIAAW 2024 standard atomic weights table.")
+    standard_df = pd.DataFrame(standard_rows).drop_duplicates(subset=["Z"], keep="first")
+    comparison = df.merge(standard_df, on="Z", how="left", suffixes=("", "_standard"))
+    comparison["standard_weight_delta_u"] = comparison["weighted_natural_mass_u"] - comparison["standard_weight_value"]
+    comparison["within_standard_weight_band"] = False
+    point_mask = comparison["standard_weight_status"] == "point"
+    interval_mask = comparison["standard_weight_status"] == "interval"
+    comparison.loc[point_mask, "within_standard_weight_band"] = (
+        comparison.loc[point_mask, "standard_weight_delta_u"].abs()
+        <= comparison.loc[point_mask, "standard_weight_uncertainty"]
+    )
+    comparison.loc[interval_mask, "within_standard_weight_band"] = (
+        (comparison.loc[interval_mask, "weighted_natural_mass_u"] >= comparison.loc[interval_mask, "standard_weight_low"])
+        & (comparison.loc[interval_mask, "weighted_natural_mass_u"] <= comparison.loc[interval_mask, "standard_weight_high"])
+    )
+    comparison.to_csv(out/"ciaaw_weighted_mass_vs_standard_atomic_weight.csv", index=False)
+
     lines=[
       "# CIAAW 2024 weighted natural mass vs isotope-level Binary Box comparison",
       "",
@@ -265,6 +326,8 @@ def main():
       f"- Elements with point-valued compositions and complete AME isotope masses: {len(df)}.",
       f"- Elements with weighted mass in same binary box as most-abundant isotope: {int(df['same_box_as_major'].sum()) if len(df) else 0}.",
       f"- Elements with different box number: {int((~df['same_box_as_major']).sum()) if len(df) else 0}.",
+      f"- Elements checked against CIAAW 2024 standard atomic weights: {int(comparison['standard_weight_status'].isin(['point','interval']).sum())}.",
+      f"- Weighted masses within CIAAW standard-weight uncertainty/interval: {int(comparison['within_standard_weight_band'].sum())}.",
       f"- Elements excluded due to CIAAW range compositions: {sum(1 for x in exclusions if x['reason'].startswith('element_has_CIAAW_range'))}.",
       f"- Other excluded isotope rows: {sum(1 for x in exclusions if not x['reason'].startswith('element_has_CIAAW_range'))}.",
       "",
