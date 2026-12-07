@@ -5,6 +5,7 @@ on:
   push:
     paths:
       - "PROJECTS/nuclear-isotope-audit/scripts/ame2020_full_isotope_box_audit.py"
+      - "PROJECTS/nuclear-isotope-audit/scripts/nubase2020_full_ground_state_crosswalk.py"
       - ".github/workflows/ame2020-full-isotope-box-audit.yml"
 
 jobs:
@@ -26,7 +27,11 @@ jobs:
             "https://www-nds.iaea.org/amdc/ame2020/mass_1.mas20.txt" \
             --output data/mass_1.mas20.txt
           test -s data/mass_1.mas20.txt
-          sha256sum data/mass_1.mas20.txt
+          curl --fail --location --retry 3 \\
+            "https://www-nds.iaea.org/amdc/ame2020/nubase_4.mas20.txt" \\
+            --output data/nubase_4.mas20.txt
+          test -s data/nubase_4.mas20.txt
+          sha256sum data/mass_1.mas20.txt data/nubase_4.mas20.txt
 
       - name: Run full AME2020 isotope audit
         run: |
@@ -34,6 +39,13 @@ jobs:
             --ame-file data/mass_1.mas20.txt \
             --v62-file PROJECTS/element-mass-doubling/binary_box_model_v6_2.py \
             --curated-file PROJECTS/nuclear-isotope-audit/outputs/isotope_cumulative_steps_clean.csv \
+            --out-dir PROJECTS/nuclear-isotope-audit/outputs/ame2020_full_isotope_audit
+
+      - name: Crosswalk full NUBASE2020 states
+        run: |
+          python PROJECTS/nuclear-isotope-audit/scripts/nubase2020_full_ground_state_crosswalk.py \\
+            --nubase-file data/nubase_4.mas20.txt \\
+            --ame-csv PROJECTS/nuclear-isotope-audit/outputs/ame2020_full_isotope_audit/ame2020_all_nuclide_box_positions.csv \\
             --out-dir PROJECTS/nuclear-isotope-audit/outputs/ame2020_full_isotope_audit
 
       - name: Upload full AME2020 audit
