@@ -1,0 +1,46 @@
+name: Binary Box independent audit
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/binary-box-audit.yml"
+      - "PROJECTS/nuclear-isotope-audit/scripts/binary_box_claim_audit.py"
+      - "PROJECTS/nuclear-isotope-audit/outputs/isotope_cumulative_steps_clean.csv"
+      - "PROJECTS/element-mass-doubling/binary_box_model_v6_2.py"
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install scientific dependencies
+        run: python -m pip install --upgrade pip numpy pandas matplotlib
+
+      - name: Run original v6.2 and independent scientific audit
+        env:
+          MPLBACKEND: Agg
+        run: |
+          python PROJECTS/nuclear-isotope-audit/scripts/binary_box_claim_audit.py --output audit_outputs --folds 5
+
+      - name: Upload complete audit outputs and logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: binary-box-audit-results
+          path: |
+            audit_outputs/
+          if-no-files-found: warn
+          retention-days: 30
