@@ -1,0 +1,45 @@
+name: Full AME2020 isotope Binary Box audit
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "PROJECTS/nuclear-isotope-audit/scripts/ame2020_full_isotope_box_audit.py"
+      - ".github/workflows/ame2020-full-isotope-box-audit.yml"
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Download official AME2020 mass table
+        run: |
+          mkdir -p data
+          curl --fail --location --retry 3 \
+            "https://www.anl.gov/sites/www/files/2021-05/mass_1.mas20.txt" \
+            --output data/mass_1.mas20.txt
+          test -s data/mass_1.mas20.txt
+          sha256sum data/mass_1.mas20.txt
+
+      - name: Run full AME2020 isotope audit
+        run: |
+          python PROJECTS/nuclear-isotope-audit/scripts/ame2020_full_isotope_box_audit.py \
+            --ame-file data/mass_1.mas20.txt \
+            --v62-file PROJECTS/element-mass-doubling/binary_box_model_v6_2.py \
+            --curated-file PROJECTS/nuclear-isotope-audit/outputs/isotope_cumulative_steps_clean.csv \
+            --out-dir PROJECTS/nuclear-isotope-audit/outputs/ame2020_full_isotope_audit
+
+      - name: Upload full AME2020 audit
+        uses: actions/upload-artifact@v4
+        with:
+          name: ame2020-full-isotope-box-audit
+          path: PROJECTS/nuclear-isotope-audit/outputs/ame2020_full_isotope_audit/
+          if-no-files-found: error
+          compression-level: 6
