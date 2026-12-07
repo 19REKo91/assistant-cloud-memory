@@ -231,3 +231,7 @@ python main.py
 - [تدقيق الحالات غير الأرضية في NUBASE2020](./reports/2026-12-08_NUBASE2020_non_ground_state_box_audit.md) — 2,213 حالة غير أرضية ذات فائض كتلة رقمي؛ لم يتغير رقم الصندوق n لأي منها مقارنة بالحالة الأرضية للنظير نفسه.
 - [كود اختبار الطور](./scripts/box_boundary_phase_null_test.py) و[كود تدقيق الحالات غير الأرضية](./scripts/nubase_excited_state_box_audit.py).
 
+
+## سجل الأخطاء والقيود — 2026-12-08
+
+- [سجل الأخطاء والقيود](./reports/2026-12-08_binary_box_issue_register.md) — يفصل خطأ Parser المصحح عن قيود AME/NUBASE والنتائج التي لا تدعم حالياً تفسيراً فيزيائياً للصناديق.
