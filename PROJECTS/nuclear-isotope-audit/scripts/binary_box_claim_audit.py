@@ -328,8 +328,8 @@ def main():
     full_label = "all_coordinates_plus_CZ" if "all_coordinates_plus_CZ" in predictions else "full_coordinates_and_box"
     full_rmse = float(metric_table.loc[metric_table.model==full_label,"RMSE"].iloc[0])
     gain = (baseline_rmse-full_rmse)/baseline_rmse*100
-    pred_cols = ["Z","Symbol","A","N","Delta_binding_defect_u","P_prev","n_prev",
-                 "Pcomp_prev","PZ_prev","Ppi_prev","Z_band"]
+    pred_cols = ["Z","Symbol","A","N","N_prev","A_prev","M_prev","M_prev_sq",
+                 "Delta_binding_defect_u","P_prev","n_prev","Pcomp_prev","PZ_prev","Ppi_prev","Z_band"]
     if "C_Z" in trans: pred_cols.append("C_Z")
     pred = trans[pred_cols].copy()
     for label, values in predictions.items():
