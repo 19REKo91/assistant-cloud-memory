@@ -215,12 +215,12 @@ def boundary_permutation(d):
             "equal_or_greater":int(ge),"p_exact":ge/len(vals),
             "rank_descending":1+sum(v>obs+1e-15 for v in vals)}
 
-def semf_test(raw, folds):
+def semf_test(raw, folds, min_A):
     d = raw[(raw.AME_match.astype(bool))
             & (~raw.AME_mass_excess_estimated.astype(bool))
             & raw.Ground_state_candidate.astype(bool)].copy()
     d["Binding_energy_total_MeV"] = pd.to_numeric(d.Binding_energy_total_MeV, errors="coerce")
-    d = d[np.isfinite(d.Binding_energy_total_MeV)].copy()
+    d = d[np.isfinite(d.Binding_energy_total_MeV) & (pd.to_numeric(d.A,errors="coerce") >= min_A)].copy()
     A, Z = d.A.to_numpy(float), d.Z.to_numpy(float)
     N = A-Z
     pair_sign = np.where((Z%2==0)&(N%2==0),1.0,np.where((Z%2==1)&(N%2==1),-1.0,0.0))
@@ -228,18 +228,22 @@ def semf_test(raw, folds):
     y = d.Binding_energy_total_MeV.to_numpy(float)
     zvals = np.sort(d.Z.unique()); fmap = {int(z):i%folds for i,z in enumerate(zvals)}
     fid = d.Z.map(fmap).to_numpy(int)
-    pf, px = np.full(len(d),np.nan),np.full(len(d),np.nan)
+    pf, px = np.full(len(d),np.nan), np.full(len(d),np.nan)
     avs = []
     for f in range(folds):
         tr,te = fid!=f,fid==f
         if tr.sum()<=5 or not te.any(): continue
         cf,*_ = np.linalg.lstsq(X[tr],y[tr],rcond=None)
-        pf[te] = X[te]@cf; avs.append(float(cf[0]))
+        pf[te] = X[te]@cf
+        avs.append(float(cf[0]))
         rest,*_ = np.linalg.lstsq(X[tr,1:],y[tr]-B_MEV*X[tr,0],rcond=None)
         px[te] = B_MEV*X[te,0] + X[te,1:]@rest
     valid = np.isfinite(pf)&np.isfinite(px)
-    return (metrics("free aV",y[valid],pf[valid]),
-            metrics("aV fixed to b*c2",y[valid],px[valid]), avs, len(d))
+    free = metrics("free aV",y[valid],pf[valid])
+    fixed = metrics("aV fixed to b*c2",y[valid],px[valid])
+    free["min_A"] = min_A
+    fixed["min_A"] = min_A
+    return free, fixed, avs, len(d)
 
 def main():
     ap = argparse.ArgumentParser()
@@ -316,12 +320,17 @@ def main():
                  f"RMSE reduction={gain:.3f}%. P is calculated from the previous isotope mass; "
                  "P_comp and P_pi are included in the conventional baseline as deterministic composition/parity transforms; "
                  "P_Z and the user Z bands are tested beyond conventional shell-distance features.")
-    free,fixed,avs,nsemf = semf_test(raw,args.folds)
-    pd.DataFrame([free,fixed]).to_csv(out/"semf_volume_coefficient_test.csv",index=False)
-    notes.append(f"SEMF volume coefficient: b*c^2={B_MEV:.9f} MeV; "
-                 f"free aV per held-out-Z fold={','.join(f'{x:.6f}' for x in avs)} MeV; "
-                 f"free RMSE={free['RMSE']:.9g} MeV; fixed-b RMSE={fixed['RMSE']:.9g} MeV; "
-                 f"rows={nsemf}.")
+    semf_results = {}
+    semf_rows = []
+    for min_A in [20,50,80]:
+        free,fixed,avs,nsemf = semf_test(raw,args.folds,min_A)
+        semf_results[str(min_A)] = {"free":free,"fixed_b":fixed,"free_aV_folds_MeV":avs}
+        semf_rows.extend([free,fixed])
+        notes.append(f"SEMF A>={min_A}: b*c^2={B_MEV:.9f} MeV; "
+                     f"free aV by held-out-Z fold={','.join(f'{x:.6f}' for x in avs)} MeV; "
+                     f"free RMSE={free['RMSE']:.9g} MeV; fixed-b RMSE={fixed['RMSE']:.9g} MeV; "
+                     f"rows={nsemf}.")
+    pd.DataFrame(semf_rows).to_csv(out/"semf_volume_coefficient_test.csv",index=False)
     comp = raw[["Z","A"]].dropna()
     comp = comp[(comp.A>0)&(comp.Z>0)&(comp.Z<=comp.A)]
     pooled = comp.Z.sum()/comp.A.sum()*100
@@ -331,7 +340,7 @@ def main():
     summary = {"b_u":B,"b_equivalent_MeV":B_MEV,"boundary_permutation":perm,
                "grouped_prediction_metrics":metric_rows,
                "relative_RMSE_change_percent":gain,
-               "SEMF_free":free,"SEMF_fixed_b":fixed,"SEMF_free_av_folds_MeV":avs}
+               "SEMF_by_min_A":semf_results}
     (out/"audit_summary.json").write_text(
         json.dumps(summary,indent=2,default=lambda value: value.item() if isinstance(value,np.generic) else str(value)),
         encoding="utf-8")
