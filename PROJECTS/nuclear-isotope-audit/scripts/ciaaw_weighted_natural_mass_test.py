@@ -403,8 +403,8 @@ def main():
         ga_lower_1s, ga_upper_1s = ga_mass-ga_u_mass, ga_mass+ga_u_mass
         ga_lower_95, ga_upper_95 = ga_mass-1.96*ga_u_mass, ga_mass+1.96*ga_u_mass
         ga_uncertainty_rows.append({
-            "Z":31,"Symbol":"Ga","isotope_1":f'Ga-{ga_items[0]["A"]}',
-            "isotope_2":f'Ga-{ga_items[1]["A']}',
+            "Z":31,"Symbol":"Ga","isotope_1":"Ga-" + str(ga_items[0]["A"]),
+            "isotope_2":"Ga-" + str(ga_items[1]["A"]),
             "abundance_1":p1,"abundance_2":p2,"abundance_standard_uncertainty":u1,
             "weighted_mass_u":ga_mass,"weighted_mass_standard_uncertainty_u":ga_u_mass,
             "weighted_mass_1sigma_low_u":ga_lower_1s,"weighted_mass_1sigma_high_u":ga_upper_1s,
