@@ -169,3 +169,10 @@ Primary outputs:
 - `ga_weighted_mass_abundance_uncertainty_check.csv`
 - `ciaaw_point_abundance_1sigma_envelope_box_sensitivity.csv`
 - `report.md`
+
+
+## Additional method review: covariance reconstruction
+
+A separate source-code review of `CIAAWconsensus::abundances2ratios` found that its visible candidate-acceptance checks constrain pairwise correlations to [−1,+1] but do not explicitly test positive semidefiniteness (PSD). A synthetic independent translation of the candidate-generation/completion logic produced a candidate satisfying the abundance-sum constraint and pairwise correlation bounds while retaining a negative eigenvalue. The package also selects the candidate with the largest mean isotope-ratio uncertainty among accepted candidates, rather than returning a calibrated central covariance estimate.
+
+Accordingly, the package is not applied directly to CIAAW 2024. The component-wise ±1σ envelopes and range envelopes reported above remain sensitivity analyses, not joint confidence regions. See the separate [CIAAWconsensus algorithm review](./2026-12-08_CIAAWconsensus_algorithm_review.md).
