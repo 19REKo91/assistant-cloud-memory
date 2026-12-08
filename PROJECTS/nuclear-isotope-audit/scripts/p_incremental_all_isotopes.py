@@ -33,7 +33,7 @@ MODELS = {
     "base_plus_P_and_n": BASE_FEATURES + ("P", "n"),
 }
 NUMERIC_HALF_LIFE = re.compile(
-    r"^\\s*[+-]?(?:\\d+(?:\\.\\d*)?|\\.\\d+)(?:[Ee][+-]?\\d+)?\\s*$"
+    r"^\s*[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[Ee][+-]?\d+)?\s*$"
 )
 
 
