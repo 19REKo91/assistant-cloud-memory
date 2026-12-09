@@ -67,6 +67,38 @@ class TestNubaseV4(unittest.TestCase):
         self.assertEqual(residual["reported_value"],0.0)
         self.assertEqual((residual["lower"],residual["upper"]),(0.0,0.0))
 
+    def test_bplus_ec_positron_components_are_not_double_counted(self):
+        parsed=[
+            {**V4.parse_value("=","100"),"channel":"B+"},
+            {**V4.parse_value("=","90.57 8"),"channel":"EC"},
+            {**V4.parse_value("=","9.43 6"),"channel":"e+"},
+        ]
+        self.assertEqual(V4.resolve_bplus_components(parsed),({"EC","e+"},None))
+
+    def test_inconsistent_bplus_components_require_review(self):
+        parsed=[
+            {**V4.parse_value("=","100"),"channel":"B+"},
+            {**V4.parse_value("=","70"),"channel":"EC"},
+            {**V4.parse_value("=","20"),"channel":"e+"},
+        ]
+        components,error=V4.resolve_bplus_components(parsed)
+        self.assertEqual(components,set())
+        self.assertEqual(error,"component_sum_inconsistent_with_Bplus")
+
+    def test_incomplete_bplus_components_require_review(self):
+        parsed=[
+            {**V4.parse_value("=","100"),"channel":"B+"},
+            {**V4.parse_value("=","100"),"channel":"EC"},
+        ]
+        self.assertEqual(V4.resolve_bplus_components(parsed),(set(),"missing_or_duplicate_component"))
+
+    def test_separate_ec_and_positron_without_aggregate_bplus_are_retained(self):
+        parsed=[
+            {**V4.parse_value("=","90"),"channel":"EC"},
+            {**V4.parse_value("=","10"),"channel":"e+"},
+        ]
+        self.assertEqual(V4.resolve_bplus_components(parsed),(set(),None))
+
     def test_missing_primary_beta_blocks_residual(self):
         residual,error=V4.derive_primary_residual([],[{"reported_value":20,"lower":20,"upper":20,"channel":"B-n"}],"B-",(10,5))
         self.assertIsNone(residual)
