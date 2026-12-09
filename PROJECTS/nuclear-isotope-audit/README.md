@@ -1,3 +1,9 @@
+## تنفيذ أولي لمحلّل NUBASE2020 v4 — 2026-12-09
+
+- السكربت: [reproduce_branch_selection_v4.py](./scripts/reproduce_branch_selection_v4.py)
+- Workflow: [reproduce-nubase-branch-selection-v4.yml](../../.github/workflows/reproduce-nubase-branch-selection-v4.yml)
+- **الحالة:** prototype لإنشاء channel ledger وملخص اختيار محافظ. لم تتوفر بعد نتيجة تشغيل مؤكدة؛ لا تُعتمد المخرجات ولا تُبنى السلاسل قبل مراجعة نتائج التشغيل والاختبارات.
+
 ## مواصفة محلّل فروع NUBASE2020 v4 — 2026-12-09
 
 - [مواصفة v4](./reports/2026-12-09_NUBASE_branch_selection_v4_spec.md) — قاموس القنوات والنواتج، تمثيل القيم والحدود، حالات اختيار الفرع، العدّ المنفصل، وقواعد إعادة بناء السلاسل واختبارات القبول.
