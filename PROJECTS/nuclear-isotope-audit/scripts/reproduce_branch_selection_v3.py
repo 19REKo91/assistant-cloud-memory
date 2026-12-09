@@ -101,6 +101,7 @@ def parse_payload(op, payload):
         lo,hi=0.0,value
     elif op==">":
         lo,hi=value,100.0
+    lo=min(100.0,max(0.0,lo)); hi=min(100.0,max(0.0,hi))
     return {"v":value,"lo":lo,"hi":hi,"unc":has_unc,
             "op":op,"bound":op in ("<",">"),"approx":op=="~"}
 
@@ -156,9 +157,9 @@ def combine(items):
             groups[key]=dict(item)
         else:
             g=groups[key]
-            g["v"]=min(100.0,g["v"]+item["v"])
-            g["lo"]=min(100.0,g["lo"]+item["lo"])
-            g["hi"]=min(100.0,g["hi"]+item["hi"])
+            g["v"]+=item["v"]
+            g["lo"]+=item["lo"]
+            g["hi"]+=item["hi"]
             g["unc"]=g["unc"] or item["unc"]
             g["bound"]=g["bound"] or item["bound"]
             g["approx"]=g["approx"] or item["approx"]
@@ -194,7 +195,7 @@ def parse_record(rec):
             continue
         if val["v"]==0 and val["hi"]==0:
             flags.add("zero_branch")
-        if not val["unc"]:
+        if not val["unc"] and op=="=":
             flags.add("missing_uncertainty")
         if val["bound"]: flags.add("bound")
         if val["approx"]: flags.add("approximate")
@@ -289,14 +290,20 @@ def parse_record(rec):
         blockers.append("unknown_intensity:B+")
     if unparsed:
         blockers.extend("unparsed_mode:"+channel for channel in unparsed)
+    unknown_count=0
+    if grouped:
+        known_outcomes={str(x["outcome"]) for x in grouped}
+        unknown_count=sum(1 for channel in set(unknown)
+                          if outcome(channel,rec["A"],rec["Z"]) is not None
+                          and str(outcome(channel,rec["A"],rec["Z"])) not in known_outcomes)
     result={
         "Nuclide":rec["name"],"A":rec["A"],"Z":rec["Z"],
         "Source_Line":rec["line"],"Half_Life":rec["half_life"],
         "Raw_Decay_Modes":rec["raw"],"Selection_Status":"",
         "Selected_Outcome":"","Selected_Percent":"","Selected_Lower_1sigma":"",
-        "Selected_Upper_1sigma":"","Outcome_Count":len(grouped),
+        "Selected_Upper_1sigma":"","Outcome_Count":len(grouped)+unknown_count,
         "Blockers":"|".join(sorted(set(blockers))),
-        "Flags":"|".join(x for x in ["IS","missing_uncertainty","bound","observed_unknown","expected_unobserved","approximate","Bplus_components_are_breakdown","zero_branch"] if x in flags),
+        "Flags":"|".join(x for x in ["IS","missing_uncertainty","bound","observed_unknown","expected_unobserved","approximate","Bplus_components_are_breakdown","Bplus_components_added","zero_branch"] if x in flags),
     }
     if not grouped:
         result["Selection_Status"]="No_Quantified_Outcome"
