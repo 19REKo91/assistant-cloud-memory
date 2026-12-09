@@ -209,10 +209,13 @@ def parse_record(rec):
     bplus=next((x for x in parsed if x["channel"]=="B+"),None)
     comps=[x for x in parsed if x["channel"] in ("EC","e+")]
     breakdown=False
-    if bplus and comps and abs(sum(x["v"] for x in comps)-bplus["v"])<=0.15:
+    if bplus and comps:
         parsed=[x for x in parsed if x["channel"] not in ("EC","e+")]
         breakdown=True
         flags.add("Bplus_components_are_breakdown")
+    elif any(x["channel"]=="EC" for x in parsed) and any(x["channel"]=="B+" for x in parsed):
+        breakdown=True
+        flags.add("Bplus_components_added")
 
     # Delayed beta channels are residual daughters, not additional full B-/B+ decays.
     adjusted=[]
