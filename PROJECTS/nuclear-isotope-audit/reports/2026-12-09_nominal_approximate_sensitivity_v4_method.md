@@ -31,4 +31,4 @@
 - السكربت: [nominal_approximate_sensitivity_v4.py](../scripts/nominal_approximate_sensitivity_v4.py)
 - الاختبارات: [test_nominal_approximate_sensitivity_v4.py](../scripts/test_nominal_approximate_sensitivity_v4.py)
 - المخرجات: `nominal_approximate_sensitivity_v4.csv` و`nominal_approximate_sensitivity_v4.json`؛ يتضمن CSV أيضاً تفاصيل المنافسات غير القابلة للترتيب في `Unrankable_Candidates_JSON`.
-- النتائج المعاد حسابها على Artifact السابق موثقة في [تقرير النتائج](./2026-12-09_nominal_approximate_sensitivity_v4_results.md). اختبارات المنطق المحلية الستة نجحت؛ لم يظهر تشغيل GitHub Actions جديد، لذلك لا يُدّعى اكتمال workflow جديد.
+- النتائج المعاد حسابها على Artifact السابق موثقة في [تقرير النتائج](./2026-12-09_nominal_approximate_sensitivity_v4_results.md). اكتمل GitHub Actions run #79 بنجاح (run ID: `48285994006`). نجحت اختبارات v4 parser (48) وسلاسل الاضمحلال (7) والمقارنة (5) واختبارات الحساسية (6)، ثم رُفعت المخرجات في Artifact ID `16274181238`.
