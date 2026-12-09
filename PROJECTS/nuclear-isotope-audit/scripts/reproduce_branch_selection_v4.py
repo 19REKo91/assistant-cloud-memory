@@ -121,6 +121,35 @@ def interval_compare(winner, other):
     # A strict interval separation is needed for a resolved ranking.
     return winner["lower"] > other["upper"] + TOL
 
+def derive_primary_residual(primary, delayed, parent_channel, parent_outcome):
+    """Subtract quantified beta-delayed branches from the primary beta branch.
+
+    Uses conservative interval subtraction. It never invents a central value
+    for a limit; the reported central residual is retained only as arithmetic
+    on the published representative values.
+    """
+    if len(primary)!=1:
+        return None, "missing_or_multiple_primary_beta"
+    p=primary[0]
+    central=p["reported_value"]-sum(x["reported_value"] for x in delayed)
+    lower=max(0.0,p["lower"]-sum(x["upper"] for x in delayed))
+    upper=min(100.0,p["upper"]-sum(x["lower"] for x in delayed))
+    if central < -TOL or lower > upper + TOL:
+        return None, "delayed_intensities_exceed_primary_beta"
+    central=max(0.0,central)
+    return {
+        "reported_value":central,
+        "lower":lower,
+        "upper":upper,
+        "qualifier":"derived_interval",
+        "has_reported_uncertainty":False,
+        "operator":"derived",
+        "channel":parent_channel+" [residual]",
+        "outcome":parent_outcome,
+        "class":"derived_primary_beta_residual",
+        "derived_from":[parent_channel]+[x["channel"] for x in delayed],
+    }, None
+
 def select_outcome(grouped, blockers):
     """Select only when one outcome dominates all competitors by interval."""
     if not grouped:
