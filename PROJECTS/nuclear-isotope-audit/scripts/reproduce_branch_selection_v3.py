@@ -86,7 +86,16 @@ def parse_payload(op, payload):
         else:
             um=re.match(rf"^({NUM})$",rest)
             if um:
-                err=abs(float(um.group(1)))
+                err_text=um.group(1)
+                err=abs(float(err_text))
+                # NUBASE uncertainty integers refer to the last digits of the
+                # displayed central value; decimal uncertainties are explicit.
+                if re.fullmatch(r"\d+",err_text):
+                    vm=re.match(r"^([+-]?(?:\d+(?:\.\d*)?|\.\d+))(?:[eE]([+-]?\d+))?$",m.group(1))
+                    mantissa=vm.group(1) if vm else m.group(1)
+                    exponent=int(vm.group(2) or 0) if vm else 0
+                    decimals=len(mantissa.split(".",1)[1]) if "." in mantissa else 0
+                    err *= 10.0 ** (exponent-decimals)
                 lo=value-err; hi=value+err; has_unc=True
     if op=="<":
         lo,hi=0.0,value
@@ -103,6 +112,10 @@ def particle_delta(p):
     if p=="t": return (3,1)
     if p=="3He": return (3,2)
     if p=="3H": return (3,1)
+    msmall=re.fullmatch(r"(\d+)(n|p)",p)
+    if msmall:
+        count=int(msmall.group(1))
+        return (count, 0 if msmall.group(2)=="n" else count)
     m=re.fullmatch(r"(\d+)([A-Z][a-z]?)",p)
     if m:
         aa=int(m.group(1)); zz=Z_BY_SYMBOL.get(m.group(2))
