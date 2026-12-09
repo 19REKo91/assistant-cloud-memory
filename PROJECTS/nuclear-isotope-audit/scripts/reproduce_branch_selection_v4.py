@@ -441,7 +441,7 @@ def main():
         "records_with_delayed_beta":sum(x["Delayed_Beta_Channel_Count"]>0 for x in summaries),
         "records_with_beta_residual_review":sum("B-_residual:" in x["Blockers"] or "B+_residual:" in x["Blockers"] for x in summaries),
         "records_with_Bplus_EC_review":sum("Bplus_EC_eplus_relationship_review" in x["Blockers"] for x in summaries),
-        "scope_note":"Channel-ledger and conservative branch-selection prototype. Quantified beta-delayed branches are subtracted from B-/B+ totals to derive residual direct-beta outcomes using NUBASE2020 section 2.5. Measured EC/e+ components are excluded only when verified against aggregate B+; the separate EC+B+ notation is retained when source intensities support it. Ambiguous component relations remain blocked. No decay chains are reconstructed.",
+        "scope_note":"Channel-ledger and conservative branch-selection prototype. Quantified beta-delayed branches are subtracted from the appropriate B-/B+ parent intensity using NUBASE2020 section 2.5; beta-plus parent intensity may be aggregate B+, separate EC+B+, or measured EC/e+ components when the source supports that interpretation. Ambiguous component relations remain blocked. No decay chains are reconstructed.",
         "outputs":["branch_channels_v4.csv","branch_selection_v4.csv"]}
     (outdir/"branch_selection_v4_summary.json").write_text(json.dumps(report,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
     print(json.dumps(report,ensure_ascii=False,indent=2))
