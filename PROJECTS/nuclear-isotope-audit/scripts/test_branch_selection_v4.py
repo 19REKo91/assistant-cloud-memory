@@ -310,6 +310,33 @@ class TestNubaseV4(unittest.TestCase):
         with self.assertRaises(ValueError):
             V4.parse_state_feeding("100[gs=12,m=80]")
 
+    def test_24ne_ground_state_parent_selects_isomeric_daughter(self):
+        record=find_ground_state("24Ne")
+        channel,operator,payload,_=V4.tokenize(record["Raw_Decay_Modes"])[0]
+        item={**V4.parse_value(operator,payload),"channel":channel,
+              "outcome":V4.daughter(channel,record["A"],record["Z"]),
+              "class":V4.classify_channel(channel),
+              "state_feeding":V4.parse_state_feeding(payload)}
+        split=V4.split_state_feeding(item)
+        self.assertEqual(len(split),1)
+        self.assertEqual(split[0]["outcome"],"STATE:M:(24, 11)")
+        self.assertEqual(split[0]["reported_value"],100.0)
+
+    def test_77ga_state_split_selects_m_isomer_as_dominant(self):
+        record=find_ground_state("77Ga")
+        channel,operator,payload,_=V4.tokenize(record["Raw_Decay_Modes"])[0]
+        item={**V4.parse_value(operator,payload),"channel":channel,
+              "outcome":V4.daughter(channel,record["A"],record["Z"]),
+              "class":V4.classify_channel(channel),
+              "state_feeding":V4.parse_state_feeding(payload)}
+        split=V4.split_state_feeding(item)
+        self.assertEqual([x["reported_value"] for x in split],[12.0,88.0])
+        self.assertEqual(V4.select_outcome([
+            {"outcome":x["outcome"],"value":x["reported_value"],"lower":x["lower"],"upper":x["upper"],
+             "qualifiers":[x["qualifier"]],"all_have_reported_uncertainty":x["has_reported_uncertainty"],
+             "channel_count":1} for x in split],[]),
+            ("Nominal_PointEstimate","STATE:M:(77, 32)"))
+
     def test_24ne_and_77ga_source_records_keep_isomer_feeding(self):
         for name,expected in (("24Ne",{"gs":0.0,"m":100.0}),
                               ("77Ga",{"gs":12.0,"m":88.0})):
