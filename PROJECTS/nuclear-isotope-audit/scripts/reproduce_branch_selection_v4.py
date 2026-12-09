@@ -155,12 +155,12 @@ def derive_primary_residual(primary, delayed, parent_channel, parent_outcome):
 
 def select_outcome(grouped, blockers):
     """Select only when one outcome dominates all competitors by interval."""
-    if not grouped:
-        return ("Review_Required" if blockers else "No_Quantified_Outcome", "")
     if blockers:
-        if any(str(x).startswith("observed_unknown:") for x in blockers) and not any(str(x).startswith("unparsed:") for x in blockers):
+        if all(str(x).startswith("observed_unknown:") for x in blockers):
             return "Unresolved_Observed_Unknown", ""
         return "Review_Required", ""
+    if not grouped:
+        return "No_Quantified_Outcome", ""
     approximate_competition=(len(grouped)>1 and any("approximate" in x["qualifiers"] for x in grouped))
     if approximate_competition:
         return "Unresolved_Approximate_Competition", ""
