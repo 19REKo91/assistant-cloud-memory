@@ -51,7 +51,7 @@ class TestNubaseV4(unittest.TestCase):
 
     def test_beta_delayed_branch_is_subtracted_from_primary(self):
         primary={**V4.parse_value("=","100"),"channel":"B-","outcome":(34,12),"class":"primary_beta_or_capture"}
-        delayed={**V4.parse_value("=","20 23"),"channel":"B-n","outcome":(33,12),"class":"delayed_beta_minus"}
+        delayed={**V4.parse_value("=","20.0 23"),"channel":"B-n","outcome":(33,12),"class":"delayed_beta_minus"}
         residual,error=V4.derive_primary_residual([primary],[delayed],"B-",(34,12))
         self.assertIsNone(error)
         self.assertAlmostEqual(residual["reported_value"],80.0)
@@ -198,6 +198,12 @@ class TestNubaseV4(unittest.TestCase):
         self.assertAlmostEqual(x["uncertainty_minus"], 2.3)
         self.assertAlmostEqual(x["lower"], 9.8)
         self.assertAlmostEqual(x["upper"], 14.4)
+
+    def test_integer_branch_value_keeps_integer_uncertainty_scale(self):
+        x = V4.parse_value("=", "20 23")
+        self.assertAlmostEqual(x["uncertainty_minus"], 23.0)
+        self.assertAlmostEqual(x["lower"], 0.0)
+        self.assertAlmostEqual(x["upper"], 43.0)
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
