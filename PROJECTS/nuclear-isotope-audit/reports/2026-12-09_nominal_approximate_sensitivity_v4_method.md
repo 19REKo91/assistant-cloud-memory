@@ -10,7 +10,7 @@
 2. تُقرأ `Candidate_Outcomes_JSON` كما أنتجها محلّل v4، بعد تجميع القنوات التي تؤدي إلى الابنة/الحالة نفسها.
 3. تُرتب النواتج ذات القيمة الاسمية الرقمية تنازلياً.
 4. يُسجل أعلى ناتج فقط إذا كان أعلى من الثاني بفارق أكبر من دقة المقارنة العددية؛ التعادل لا ينتج اختياراً.
-5. لا تُستحدث قيمة اسمية إذا كانت `value=null`، ولا تُحوّل الحدود أو المجالات إلى قيم مركزية.
+5. لا تُستحدث قيمة اسمية إذا كانت `value=null`، ولا تُحوّل الحدود أو المجالات إلى قيم مركزية. وجود منافس واحد على الأقل بهذه الحالة يمنع ترتيب العقدة كلها، حتى لو كانت بقية المنافسات رقمية.
 6. تُربط النويدات التي توقفت عندها سلاسل v4 بعدد سلاسل البدء التي وصلت إلى تلك العقدة.
 
 ## معنى النتيجة
@@ -30,5 +30,5 @@
 
 - السكربت: [nominal_approximate_sensitivity_v4.py](../scripts/nominal_approximate_sensitivity_v4.py)
 - الاختبارات: [test_nominal_approximate_sensitivity_v4.py](../scripts/test_nominal_approximate_sensitivity_v4.py)
-- المخرجات: `nominal_approximate_sensitivity_v4.csv` و`nominal_approximate_sensitivity_v4.json` ضمن Artifact سير العمل.
-- نتيجة التشغيل لم تُعتمد في هذا التقرير حتى تُفحص سجلات GitHub Actions ومخرجاته.
+- المخرجات: `nominal_approximate_sensitivity_v4.csv` و`nominal_approximate_sensitivity_v4.json`؛ يتضمن CSV أيضاً تفاصيل المنافسات غير القابلة للترتيب في `Unrankable_Candidates_JSON`.
+- النتائج المعاد حسابها على Artifact السابق موثقة في [تقرير النتائج](./2026-12-09_nominal_approximate_sensitivity_v4_results.md). اختبارات المنطق المحلية الستة نجحت؛ لم يظهر تشغيل GitHub Actions جديد، لذلك لا يُدّعى اكتمال workflow جديد.
