@@ -1,0 +1,337 @@
+#!/usr/bin/env python3
+"""Independent NUBASE2020 branch-selection reparser (experimental v3).
+
+Reads the fixed-width NUBASE2020 source and compares a fresh parse against the
+published v2 branch-selection CSV. It never edits the v2 source or outputs.
+Standard library only.
+"""
+from __future__ import annotations
+import csv, json, math, re, sys
+from collections import Counter, defaultdict
+from pathlib import Path
+
+ELEMENTS = [
+    "", "H","He","Li","Be","B","C","N","O","F","Ne","Na","Mg","Al","Si","P","S","Cl","Ar","K",
+    "Ca","Sc","Ti","V","Cr","Mn","Fe","Co","Ni","Cu","Zn","Ga","Ge","As","Se","Br","Kr","Rb",
+    "Sr","Y","Zr","Nb","Mo","Tc","Ru","Rh","Pd","Ag","Cd","In","Sn","Sb","Te","I","Xe","Cs",
+    "Ba","La","Ce","Pr","Nd","Pm","Sm","Eu","Gd","Tb","Dy","Ho","Er","Tm","Yb","Lu","Hf","Ta",
+    "W","Re","Os","Ir","Pt","Au","Hg","Tl","Pb","Bi","Po","At","Rn","Fr","Ra","Ac","Th","Pa",
+    "U","Np","Pu","Am","Cm","Bk","Cf","Es","Fm","Md","No","Lr","Rf","Db","Sg","Bh","Hs","Mt",
+    "Ds","Rg","Cn","Nh","Fl","Mc","Lv","Ts","Og"
+]
+Z_BY_SYMBOL = {s:z for z,s in enumerate(ELEMENTS) if s}
+NUM = r"[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?"
+TOL = 1e-9
+
+def parse_fixed(line, line_no):
+    if not re.match(r"^\d{3}\s+\d{4}\s+\S+", line):
+        return None
+    a = int(line[0:3])
+    zzi = line[4:8]
+    z, isomer = int(zzi[:3]), int(zzi[3])
+    name = line[11:16].strip()
+    if isomer != 0:
+        return None
+    if len(line) < 31:
+        raise ValueError(f"short ground-state row at source line {line_no}")
+    me = float(line[18:31].replace("#","").strip())
+    hl = line[69:78].strip() if len(line) >= 78 else ""
+    br = line[119:209].strip() if len(line) > 119 else ""
+    return {"A":a,"Z":z,"name":name,"line":line_no,"half_life":hl,
+            "raw":br,"stable":hl=="stbl"}
+
+def split_tokens(raw):
+    out=[]
+    for token in raw.split(";"):
+        token=token.strip()
+        if not token or token.startswith("IS="):
+            continue
+        # NUBASE occasionally writes adjacent unobserved modes in one field.
+        if "?" in token and not re.search(r"[=<>~]\s*\?", token):
+            matches=re.findall(r"([A-Za-z0-9+]+)\s+\?", token)
+            if len(matches)>1:
+                out.extend((m,"?","") for m in matches)
+                continue
+        m=re.match(r"^(.*?)([=<>~])\s*(.*)$", token)
+        if m:
+            channel, op, payload=m.group(1).strip(),m.group(2),m.group(3).strip()
+            if payload=="?":
+                op="=?"
+            out.append((channel,op,payload))
+            continue
+        m=re.match(r"^(.*?)\s+\?$", token)
+        if m:
+            out.append((m.group(1).strip(),"?",""))
+        else:
+            # Preserve any token not understood as a blocking/unparsed item.
+            out.append((token,"UNPARSED",""))
+    return out
+
+def parse_payload(op, payload):
+    if op in ("?","=?","UNPARSED"):
+        return None
+    clean=payload.split("[",1)[0].replace("#","").strip()
+    m=re.match(rf"^({NUM})(.*)$",clean)
+    if not m:
+        return None
+    value=float(m.group(1))
+    rest=m.group(2).strip()
+    lo=hi=value
+    has_unc=False
+    if rest:
+        asym=re.match(rf"^\+({NUM})-({NUM})$",rest)
+        if asym:
+            plus,minus=float(asym.group(1)),float(asym.group(2))
+            lo=value-minus; hi=value+plus; has_unc=True
+        else:
+            um=re.match(rf"^({NUM})$",rest)
+            if um:
+                err=abs(float(um.group(1)))
+                lo=value-err; hi=value+err; has_unc=True
+    if op=="<":
+        lo,hi=0.0,value
+    elif op==">":
+        lo,hi=value,100.0
+    return {"v":value,"lo":lo,"hi":hi,"unc":has_unc,
+            "op":op,"bound":op in ("<",">"),"approx":op=="~"}
+
+def particle_delta(p):
+    if p=="A": return (4,2)
+    if p=="n": return (1,0)
+    if p=="p": return (1,1)
+    if p=="d": return (2,1)
+    if p=="t": return (3,1)
+    if p=="3He": return (3,2)
+    if p=="3H": return (3,1)
+    m=re.fullmatch(r"(\d+)([A-Z][a-z]?)",p)
+    if m:
+        aa=int(m.group(1)); zz=Z_BY_SYMBOL.get(m.group(2))
+        if zz is not None: return aa,zz
+    return None
+
+def outcome(channel, a, z):
+    if channel in ("SF","B-SF","B+SF"):
+        return "TERM:SF"
+    if channel=="B-": return (a,z+1)
+    if channel in ("B+","EC","e+","EC+B+"): return (a,z-1)
+    if channel=="2B-": return (a,z+2)
+    if channel=="2B+": return (a,z-2)
+    if channel.startswith("B-") and channel!="B-SF":
+        p=channel[2:]
+        if p=="SF": return "TERM:SF"
+        d=particle_delta(p)
+        if d: return (a-d[0],z+1-d[1])
+    if channel.startswith("B+") and channel!="B+SF":
+        p=channel[2:]
+        if p=="SF": return "TERM:SF"
+        if p=="pA": return (a-5,z-4)
+        d=particle_delta(p)
+        if d: return (a-d[0],z-1-d[1])
+    d=particle_delta(channel)
+    if d: return (a-d[0],z-d[1])
+    # Two-fragment emission has no unique residual daughter.
+    if "+" in channel and particle_delta(channel.split("+",1)[0]):
+        return "TERM:SF"
+    return None
+
+def combine(items):
+    # Add intensities for multiple physical routes to the same residual nuclide.
+    groups={}
+    for item in items:
+        key=item["outcome"]
+        if key not in groups:
+            groups[key]=dict(item)
+        else:
+            g=groups[key]
+            g["v"]+=item["v"]; g["lo"]+=item["lo"]; g["hi"]+=item["hi"]
+            g["unc"]=g["unc"] or item["unc"]
+            g["bound"]=g["bound"] or item["bound"]
+            g["approx"]=g["approx"] or item["approx"]
+            g["channels"].append(item["channel"])
+    return list(groups.values())
+
+def parse_record(rec):
+    parsed=[]
+    flags=set()
+    unknown=[]
+    unparsed=[]
+    for channel,op,payload in split_tokens(rec["raw"]):
+        if op=="?":
+            flags.add("expected_unobserved")
+            continue
+        if op=="=?":
+            flags.add("observed_unknown")
+            unknown.append(channel)
+            continue
+        if op=="UNPARSED":
+            unparsed.append(channel)
+            continue
+        val=parse_payload(op,payload)
+        if val is None:
+            unparsed.append(channel)
+            continue
+        if val["v"]==0 and val["hi"]==0:
+            flags.add("zero_branch")
+        if not val["unc"]:
+            flags.add("missing_uncertainty")
+        if val["bound"]: flags.add("bound")
+        if val["approx"]: flags.add("approximate")
+        out=outcome(channel,rec["A"],rec["Z"])
+        if out is None:
+            unparsed.append(channel)
+            continue
+        parsed.append({"channel":channel,"outcome":out,**val})
+
+    # Treat EC/e+ as a decomposition of a stated B+ total only when their
+    # central values sum to that total within rounding tolerance.
+    bplus=next((x for x in parsed if x["channel"]=="B+"),None)
+    comps=[x for x in parsed if x["channel"] in ("EC","e+")]
+    breakdown=False
+    if bplus and comps and abs(sum(x["v"] for x in comps)-bplus["v"])<=0.15:
+        parsed=[x for x in parsed if x["channel"] not in ("EC","e+")]
+        breakdown=True
+        flags.add("Bplus_components_are_breakdown")
+
+    # Delayed beta channels are residual daughters, not additional full B-/B+ decays.
+    adjusted=[]
+    for base in parsed:
+        if base["channel"] not in ("B-","B+"):
+            adjusted.append(base); continue
+        prefix=base["channel"]
+        delayed=[x for x in parsed if x["channel"].startswith(prefix) and x["channel"]!=prefix]
+        if delayed:
+            sum_v=sum(x["v"] for x in delayed)
+            sum_lo=sum(x["lo"] for x in delayed)
+            sum_hi=sum(x["hi"] for x in delayed)
+            b=dict(base)
+            b["v"]=base["v"]-sum_v
+            b["lo"]=base["lo"]-sum_hi
+            b["hi"]=base["hi"]-sum_lo
+            b["lo"]=max(0.0,b["lo"]); b["hi"]=max(0.0,b["hi"])
+            b["unc"]=base["unc"] or any(x["unc"] for x in delayed)
+            if b["v"]>0:
+                adjusted.append(b)
+        else:
+            adjusted.append(base)
+
+    # Retain positive, quantified daughter/terminal outcomes only.
+    positive=[x for x in adjusted if x["v"]>0 and x["outcome"] is not None]
+    grouped=combine(positive)
+    grouped.sort(key=lambda x:(-x["v"],str(x["outcome"])))
+    blockers=[]
+    if unknown:
+        for c in unknown:
+            # A known residual channel with unknown intensity could alter the leader.
+            if outcome(c,rec["A"],rec["Z"]) is not None:
+                blockers.append("unknown_intensity:"+c)
+    if unparsed:
+        blockers.extend("unparsed_mode:"+c for c in unparsed)
+
+    result={
+        "Nuclide":rec["name"],"A":rec["A"],"Z":rec["Z"],
+        "Source_Line":rec["line"],"Half_Life":rec["half_life"],
+        "Raw_Decay_Modes":rec["raw"],"Selection_Status":"",
+        "Selected_Outcome":"","Selected_Percent":"","Selected_Lower_1sigma":"",
+        "Selected_Upper_1sigma":"","Outcome_Count":len(grouped),
+        "Blockers":"|".join(sorted(set(blockers))),
+        "Flags":"|".join(sorted(flags)),
+    }
+    if not grouped:
+        result["Selection_Status"]="No_Quantified_Outcome"
+        return result, grouped
+    winner=grouped[0]
+    # A numerical tie is not broken by textual order.
+    if len(grouped)>1 and abs(winner["v"]-grouped[1]["v"])<TOL:
+        result["Selection_Status"]="Unresolved_Tie"
+        return result, grouped
+    if blockers:
+        result["Selection_Status"]="Unresolved_Blocking_Channel"
+        return result, grouped
+    for other in grouped[1:]:
+        if winner["lo"] <= other["hi"]+TOL:
+            result["Selection_Status"]="Unresolved_Overlapping_Intervals"
+            return result, grouped
+    if winner["approx"]:
+        status="Dominant_Approximate"
+    elif winner["bound"] or any(x["bound"] for x in grouped):
+        status="Dominant_Bound_Resolved"
+    elif winner["unc"]:
+        status="Dominant_Resolved_1sigma"
+    else:
+        status="Dominant_PointEstimate_No_Uncertainty"
+    result["Selection_Status"]=status
+    result["Selected_Outcome"]=("TERM:SF" if winner["outcome"]=="TERM:SF"
+                                else f"{winner['outcome'][0]},{winner['outcome'][1]}")
+    result["Selected_Percent"]=winner["v"]
+    result["Selected_Lower_1sigma"]=winner["lo"]
+    result["Selected_Upper_1sigma"]=winner["hi"]
+    return result,grouped
+
+def close(a,b):
+    try: return abs(float(a)-float(b))<=1e-8
+    except (TypeError,ValueError): return str(a)==str(b)
+
+def main():
+    root=Path(__file__).resolve().parents[1]
+    source=root/"data/raw/nubase_4.mas20.txt"
+    old=root/"outputs/branch_selection_audit_v2.csv"
+    if not source.exists() or not old.exists():
+        print("Missing NUBASE source or v2 comparison CSV",file=sys.stderr); return 2
+    records=[]
+    source_count=0
+    for no,line in enumerate(source.read_text(encoding="utf-8").splitlines(),1):
+        if re.match(r"^\d{3}\s+\d{4}\s+\S+",line): source_count+=1
+        rec=parse_fixed(line,no)
+        if rec and not rec["stable"]: records.append(rec)
+    with old.open(encoding="utf-8-sig",newline="") as f:
+        old_rows=list(csv.DictReader(f))
+    old_by={r["Nuclide"]:r for r in old_rows}
+    new_rows=[]; outcome_counts=Counter(); status_counts=Counter()
+    unknown_channels=Counter(); unparsed_channels=Counter()
+    for rec in records:
+        row,outs=parse_record(rec); new_rows.append(row)
+        status_counts[row["Selection_Status"]]+=1
+        outcome_counts[len(outs)]+=1
+        for x in split_tokens(rec["raw"]):
+            if x[1]=="=?": unknown_channels[x[0]]+=1
+            if x[1]=="UNPARSED": unparsed_channels[x[0]]+=1
+    columns=["Selection_Status","Selected_Outcome","Selected_Percent",
+             "Selected_Lower_1sigma","Selected_Upper_1sigma","Outcome_Count","Blockers","Flags"]
+    mismatches=[]
+    missing=sorted(set(old_by)-{r["Nuclide"] for r in new_rows})
+    extra=sorted({r["Nuclide"] for r in new_rows}-set(old_by))
+    for row in new_rows:
+        oldrow=old_by.get(row["Nuclide"])
+        if not oldrow: continue
+        diffs=[]
+        for col in columns:
+            if col=="Outcome_Count":
+                same=str(oldrow[col])==str(row[col])
+            elif col in ("Selected_Percent","Selected_Lower_1sigma","Selected_Upper_1sigma"):
+                same=close(oldrow[col],row[col])
+            else:
+                same=str(oldrow[col])==str(row[col])
+            if not same: diffs.append(col)
+        if diffs:
+            mismatches.append({"Nuclide":row["Nuclide"],"columns":diffs,
+                "old":{c:oldrow[c] for c in diffs},"new":{c:row[c] for c in diffs}})
+    report={
+        "source_records":source_count,"unstable_ground_state_records":len(records),
+        "old_branch_rows":len(old_rows),"newly_parsed_rows":len(new_rows),
+        "status_counts":dict(sorted(status_counts.items())),
+        "mismatch_rows":len(mismatches),"missing_old_keys":missing,
+        "extra_new_keys":extra,"mismatch_column_counts":dict(Counter(
+            c for m in mismatches for c in m["columns"])),
+        "unparsed_channel_names":dict(sorted(unparsed_channels.items())),
+        "observed_unknown_channel_names":dict(sorted(unknown_channels.items())),
+        "mismatch_examples":mismatches[:150],
+        "all_rows_match":not mismatches and not missing and not extra
+    }
+    out=root/"outputs/branch_selection_reproduction_v3.json"
+    out.write_text(json.dumps(report,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
+    print(json.dumps(report,ensure_ascii=False,indent=2))
+    print("REPORT_JSON="+str(out))
+    return 0
+
+if __name__=="__main__":
+    raise SystemExit(main())
