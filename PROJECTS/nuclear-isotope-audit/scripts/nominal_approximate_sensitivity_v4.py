@@ -22,17 +22,16 @@ def read_csv(path):
 
 def rank_nominal_candidates(row):
     candidates = json.loads(row["Candidate_Outcomes_JSON"])
-    ranked = []
-    for item in candidates:
-        value = item.get("value")
-        if value is None:
-            continue
-        ranked.append({
-            "outcome": item["outcome"],
-            "value": float(value),
-            "channels": item.get("channels", []),
-            "qualifiers": item.get("qualifiers", []),
-        })
+    # A null value is an unrankable candidate, not a candidate to ignore.
+    # Ignoring it could silently discard a possible dominant competitor.
+    if any(item.get("value") is None for item in candidates):
+        return None, None, None, "INCOMPLETE_NOMINAL_VALUES"
+    ranked = [{
+        "outcome": item["outcome"],
+        "value": float(item["value"]),
+        "channels": item.get("channels", []),
+        "qualifiers": item.get("qualifiers", []),
+    } for item in candidates]
     ranked.sort(key=lambda x: (-x["value"], x["outcome"]))
     if not ranked:
         return None, None, None, "NO_NUMERIC_NOMINAL_VALUE"
@@ -119,6 +118,7 @@ def analyze(selection_rows, chain_rows, isomer_rows):
         "unique_nominal_maximum_count": status_counts["UNIQUE_NOMINAL_MAXIMUM"],
         "nominal_tie_count": status_counts["NOMINAL_TIE"],
         "no_numeric_nominal_value_count": status_counts["NO_NUMERIC_NOMINAL_VALUE"],
+        "incomplete_nominal_candidate_set_count": status_counts["INCOMPLETE_NOMINAL_VALUES"],
         "unique_winner_qualifier_counts": dict(sorted(winner_qualifiers.items())),
         "official_chain_starts_stopped_at_approximate_competition": sum(chain_counts.values()),
         "distinct_approximate_stop_nodes_reached_by_chains": len(chain_counts),
