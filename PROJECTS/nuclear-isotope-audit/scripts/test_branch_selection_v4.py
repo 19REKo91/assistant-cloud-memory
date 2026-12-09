@@ -117,6 +117,27 @@ class TestNubaseV4(unittest.TestCase):
         self.assertEqual(V4.resolve_bplus_components(parsed),
                          ({"EC","e+"},None,"aggregate_with_measured_components"))
 
+    def test_all_raw_bplus_ec_positron_decompositions_are_consistent(self):
+        count=0
+        for line_no,line in enumerate(SOURCE.read_text(encoding="utf-8").splitlines(),1):
+            record=V4.fixed_record(line,line_no)
+            if not record or record["Stable"]:
+                continue
+            tokens=V4.tokenize(record["Raw_Decay_Modes"])
+            names={x[0] for x in tokens}
+            if {"B+","EC","e+"}.issubset(names):
+                parsed=[]
+                for channel,operator,payload,_ in tokens:
+                    if operator not in ("?","=?","UNPARSED"):
+                        parsed.append({**V4.parse_value(operator,payload),"channel":channel,
+                                       "class":V4.classify_channel(channel)})
+                self.assertEqual(V4.resolve_bplus_components(parsed),
+                                 ({"EC","e+"},None,"aggregate_with_measured_components"),
+                                 msg=record["Nuclide"])
+                count+=1
+        self.assertEqual(count,19)
+
+
     def test_missing_primary_beta_blocks_residual(self):
         residual,error=V4.derive_primary_residual([],[{"reported_value":20,"lower":20,"upper":20,"channel":"B-n"}],"B-",(10,5))
         self.assertIsNone(residual)
