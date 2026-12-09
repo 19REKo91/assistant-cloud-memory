@@ -271,18 +271,32 @@ def run():
     selected_rows = []
     cz_records = []
     selection_error = ""
-    by_key = {(r["Z"], r["A"]):r for r in ground}
+    by_key = {}
+    duplicate_ground_keys = set()
+    for row in ground:
+        key = (row["Z"], row["A"])
+        if key in by_key:
+            duplicate_ground_keys.add(key)
+        else:
+            by_key[key] = row
 
     try:
         selection = load_selection()
         for item in selection:
             z, a = int(item["Z"]), int(item["A"])
-            source = by_key.get((z, a))
-            if source is None or source["Atomic_Mass_u"] == "":
+            key = (z, a)
+            source = by_key.get(key)
+            if key in duplicate_ground_keys:
+                status = "DUPLICATE_NUBASE_GROUND_STATE_KEY"
+            elif source is None or source["Atomic_Mass_u"] == "":
+                status = "NOT_FOUND_WITH_NUMERIC_NUBASE_MASS"
+            else:
+                status = "MATCHED"
+            if status != "MATCHED":
                 selected_rows.append({
                     "Z":z, "Symbol":item.get("Symbol",""), "A":a,
                     "Isotope":item.get("Isotope",""),
-                    "Selection_Status":"NOT_FOUND_WITH_NUMERIC_NUBASE_MASS"
+                    "Selection_Status":status
                 })
                 continue
 
@@ -343,6 +357,7 @@ def run():
         "Candidate record lines: " + str(candidate_count),
         "Parsed records: " + str(len(records)),
         "Rejected candidate lines: " + str(len(rejected)),
+        "Duplicate ground-state (Z,A) keys: " + str(len(duplicate_ground_keys)),
         "Comment lines: " + str(comment_count),
         "Blank lines: " + str(blank_count),
         "Ground-state records: " + str(len(ground)),
