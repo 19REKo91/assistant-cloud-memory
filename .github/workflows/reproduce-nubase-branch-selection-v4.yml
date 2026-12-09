@@ -1,0 +1,38 @@
+name: NUBASE2020 Branch Selection v4 Channel Ledger
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "PROJECTS/nuclear-isotope-audit/scripts/reproduce_branch_selection_v4.py"
+      - "PROJECTS/nuclear-isotope-audit/data/raw/nubase_4.mas20.txt"
+      - ".github/workflows/reproduce-nubase-branch-selection-v4.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  parse:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Build independent channel ledger and conservative selection summary
+        run: python PROJECTS/nuclear-isotope-audit/scripts/reproduce_branch_selection_v4.py
+      - name: Upload v4 outputs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nubase-branch-selection-v4-prototype
+          path: |
+            PROJECTS/nuclear-isotope-audit/outputs/branch_channels_v4.csv
+            PROJECTS/nuclear-isotope-audit/outputs/branch_selection_v4.csv
+            PROJECTS/nuclear-isotope-audit/outputs/branch_selection_v4_summary.json
+          if-no-files-found: warn
+          retention-days: 30
