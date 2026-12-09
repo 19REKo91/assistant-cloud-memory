@@ -216,7 +216,7 @@ def resolve_beta_plus_parent(parsed, unobserved, unknown, component_error,
             return None,set(),"missing_Bplus_or_EC_eplus_parent"
         if any(name in unobserved or name in unknown for name in ("EC","e+")):
             return None,set(),"EC_eplus_parent_not_fully_quantified"
-        parent=combine_primary_channels(components,"B+ [EC+e+]")
+        parent=combine_primary_channels(components,"B+ ["+"+".join(x["channel"] for x in components)+"]")
         replace={x["channel"] for x in components}
     parent["outcome"]=parent_outcome
     return parent,replace,None
