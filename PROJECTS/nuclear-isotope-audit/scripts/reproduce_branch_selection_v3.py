@@ -217,16 +217,25 @@ def parse_record(rec):
         breakdown=True
         flags.add("Bplus_components_added")
 
-    # Delayed beta channels are residual daughters, not additional full B-/B+ decays.
+    # Delayed beta channels are residual daughters, not additional full decays.
     adjusted=[]
+    has_bminus=any(x["channel"]=="B-" for x in parsed)
+    has_bplus=any(x["channel"]=="B+" for x in parsed)
+    has_ec=any(x["channel"]=="EC" for x in parsed)
+    delayed_bminus=[x for x in parsed if x["channel"].startswith("B-") and x["channel"]!="B-"]
+    delayed_bplus=[x for x in parsed if x["channel"].startswith("B+") and x["channel"]!="B+"]
+
     for base in parsed:
-        if base["channel"] not in ("B-","B+"):
-            adjusted.append(base); continue
-        prefix=base["channel"]
-        delayed=[x for x in parsed if x["channel"].startswith(prefix) and x["channel"]!=prefix]
+        prefix=None
+        if base["channel"] in ("B-","B+"):
+            prefix=base["channel"]
+        elif base["channel"]=="EC" and not has_bplus and delayed_bplus:
+            prefix="B+"
+        if prefix is None:
+            adjusted.append(base)
+            continue
+        delayed=delayed_bminus if prefix=="B-" else delayed_bplus
         if delayed:
-            # Point estimate: subtract measured/approximate branches and lower
-            # bounds; an upper limit contributes zero to the central estimate.
             sum_v=sum(x["v"] if (not x["bound"] or x["op"]==">") else 0.0 for x in delayed)
             sum_lo=sum(x["lo"] for x in delayed)
             sum_hi=sum(x["hi"] for x in delayed)
@@ -235,43 +244,51 @@ def parse_record(rec):
             b["lo"]=base["lo"]-sum_hi
             b["hi"]=base["hi"]-sum_lo
             b["v"]=min(100.0,max(0.0,b["v"]))
-            b["lo"]=min(100.0,max(0.0,b["lo"])); b["hi"]=min(100.0,max(0.0,b["hi"]))
+            b["lo"]=max(0.0,b["lo"]); b["hi"]=max(0.0,b["hi"])
             b["unc"]=base["unc"] or any(x["unc"] for x in delayed)
             if b["v"]>TOL:
                 adjusted.append(b)
         else:
             adjusted.append(base)
 
-    # Unknown primary beta intensity makes delayed subchannels ambiguous.
-    for prefix in ("B-","B+"):
-        if prefix in unknown:
-            adjusted=[x for x in adjusted if not (x["channel"].startswith(prefix) and x["channel"]!=prefix)]
+    # Without a measured primary beta branch, delayed products cannot be
+    # assigned an independent parent-decay intensity in this ground-state path.
+    if not has_bminus:
+        adjusted=[x for x in adjusted if not (x["channel"].startswith("B-") and x["channel"]!="B-")]
+    if not has_bplus and not has_ec:
+        adjusted=[x for x in adjusted if not (x["channel"].startswith("B+") and x["channel"]!="B+")]
+    if "B-" in unknown:
+        adjusted=[x for x in adjusted if not (x["channel"].startswith("B-") and x["channel"]!="B-")]
+    if "B+" in unknown:
+        adjusted=[x for x in adjusted if not (x["channel"].startswith("B+") and x["channel"]!="B+")]
 
     # A >0 lower-bound channel is a real interval even when its lower
     # representative is zero.
     positive=[x for x in adjusted if (x["v"]>0 or (x["bound"] and x["hi"]>0)) and x["outcome"] is not None]
     grouped=combine(positive)
     for g in grouped:
-        g["v"]=min(100.0,max(0.0,g["v"]))
-        g["lo"]=min(100.0,max(0.0,g["lo"]))
-        g["hi"]=min(100.0,max(0.0,g["hi"]))
+        g["v"]=max(0.0,g["v"])
+        g["lo"]=max(0.0,g["lo"])
+        g["hi"]=max(0.0,g["hi"])
     grouped.sort(key=lambda x:(-x["v"],str(x["outcome"])))
     blockers=[]
-    if unknown:
-        for c in unknown:
-            # A known residual channel with unknown intensity could alter the leader.
-            if c in ("B-","B+","EC","e+","EC+B+"):
-                blockers.append("unknown_primary:"+c)
-            elif c.startswith(("B-","B+")):
-                blockers.append("unknown_delayed:"+c)
-            elif outcome(c,rec["A"],rec["Z"]) is not None:
-                blockers.append("unknown_intensity:"+c)
+    for channel in unknown:
+        if channel in ("B-","B+"):
+            blockers.append("unknown_primary:"+channel)
+        elif channel in ("EC","e+","EC+B+"):
+            blockers.append("unknown_EC_or_eplus")
+        elif channel.startswith(("B-","B+")):
+            blockers.append("unknown_delayed:"+channel)
+        elif outcome(channel,rec["A"],rec["Z"]) is not None:
+            blockers.append("unknown_intensity:"+channel)
+    if delayed_bminus and not has_bminus:
+        blockers.append("delayed_without_measured_primary:B-")
+    if delayed_bplus and not has_bplus and not has_ec:
+        blockers.append("delayed_without_measured_primary:B+")
+    if "B+" in unknown and delayed_bplus and not has_bplus:
+        blockers.append("unknown_intensity:B+")
     if unparsed:
-        blockers.extend("unparsed_mode:"+c for c in unparsed)
-    for prefix in ("B-","B+"):
-        if prefix in unknown and any(x["channel"].startswith(prefix) and x["channel"]!=prefix for x in parsed):
-            blockers.append("unknown_intensity:"+prefix)
-
+        blockers.extend("unparsed_mode:"+channel for channel in unparsed)
     result={
         "Nuclide":rec["name"],"A":rec["A"],"Z":rec["Z"],
         "Source_Line":rec["line"],"Half_Life":rec["half_life"],
