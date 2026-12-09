@@ -122,25 +122,49 @@ def interval_compare(winner, other):
     return winner["lower"] > other["upper"] + TOL
 
 def resolve_bplus_components(parsed, rounding_tolerance=0.1):
-    """Recognize B+ as the aggregate EC+e+ value only when both measured
-    components are present and their intervals are compatible with B+.
-    Returns the component channel names to exclude from candidate summation.
+    """Resolve B+ aggregate vs measured EC/e+ components conservatively.
+
+    NUBASE uses B+ for EC+e+ in aggregate form, but some records list
+    EC and positron emission separately as EC and B+ when the values form
+    the observed primary total. Ambiguous combinations are review blockers.
+    Returns (channels_to_exclude, error, interpretation).
     """
     total=[x for x in parsed if x["channel"]=="B+"]
     ec=[x for x in parsed if x["channel"]=="EC"]
     positron=[x for x in parsed if x["channel"]=="e+"]
     if not total or not (ec or positron):
-        return set(), None
-    if len(total)!=1 or len(ec)!=1 or len(positron)!=1:
-        return set(), "missing_or_duplicate_component"
-    parts=[total[0],ec[0],positron[0]]
-    if any(x.get("operator")!="=" for x in parts):
-        return set(), "components_not_reported_as_numeric_values"
-    component_lower=ec[0]["lower"]+positron[0]["lower"]
-    component_upper=ec[0]["upper"]+positron[0]["upper"]
-    if component_upper+rounding_tolerance<total[0]["lower"] or total[0]["upper"]+rounding_tolerance<component_lower:
-        return set(), "component_sum_inconsistent_with_Bplus"
-    return {"EC","e+"}, None
+        return set(), None, "no_aggregate_component_overlap"
+    if len(total)!=1 or len(ec)>1 or len(positron)>1:
+        return set(), "missing_or_duplicate_component", "review"
+    if ec and positron:
+        parts=[total[0],ec[0],positron[0]]
+        if any(x.get("operator")!="=" for x in parts):
+            return set(), "components_not_reported_as_numeric_values", "review"
+        component_lower=ec[0]["lower"]+positron[0]["lower"]
+        component_upper=ec[0]["upper"]+positron[0]["upper"]
+        if component_upper+rounding_tolerance<total[0]["lower"] or total[0]["upper"]+rounding_tolerance<component_lower:
+            return set(), "component_sum_inconsistent_with_Bplus", "review"
+        return {"EC","e+"}, None, "aggregate_with_measured_components"
+    if ec and not positron:
+        parts=[total[0],ec[0]]
+        if any(x.get("operator")!="=" for x in parts):
+            return set(), "incomplete_or_non_numeric_EC_positron_split", "review"
+        # If EC alone exceeds the B+ value, B+ cannot be the aggregate
+        # containing EC. Accept the separate EC + positron interpretation
+        # only when all quantified primary branches normalize to 100%.
+        if ec[0]["lower"]<=total[0]["upper"]:
+            return set(), "ambiguous_Bplus_and_EC_without_eplus", "review"
+        other_primary=[x for x in parsed
+                       if not x["class"].startswith("delayed_")
+                       and x["channel"] not in ("B+","EC","e+")]
+        if any(x.get("operator")!="=" for x in other_primary):
+            return set(), "non_numeric_competing_primary_branch", "review"
+        lower=total[0]["lower"]+ec[0]["lower"]+sum(x["lower"] for x in other_primary)
+        upper=total[0]["upper"]+ec[0]["upper"]+sum(x["upper"] for x in other_primary)
+        if lower-rounding_tolerance<=100.0<=upper+rounding_tolerance:
+            return set(), None, "separate_EC_and_positron"
+        return set(), "EC_plus_Bplus_does_not_normalize_primary_total", "review"
+    return set(), "incomplete_or_non_numeric_EC_positron_split", "review"
 
 def derive_primary_residual(primary, delayed, parent_channel, parent_outcome):
     """Subtract quantified beta-delayed branches from the primary beta branch.
