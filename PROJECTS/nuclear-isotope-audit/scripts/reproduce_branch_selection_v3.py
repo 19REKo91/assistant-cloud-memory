@@ -209,11 +209,11 @@ def parse_record(rec):
     bplus=next((x for x in parsed if x["channel"]=="B+"),None)
     comps=[x for x in parsed if x["channel"] in ("EC","e+")]
     breakdown=False
-    if bplus and comps:
+    if bplus and comps and abs(bplus["v"]-100.0)<=0.15:
         parsed=[x for x in parsed if x["channel"] not in ("EC","e+")]
         breakdown=True
         flags.add("Bplus_components_are_breakdown")
-    elif any(x["channel"]=="EC" for x in parsed) and any(x["channel"]=="B+" for x in parsed):
+    elif any(x["channel"]=="EC" for x in parsed) and bplus:
         breakdown=True
         flags.add("Bplus_components_added")
 
