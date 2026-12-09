@@ -105,9 +105,11 @@ def daughter(channel,a,z):
     return None
 
 def classify_channel(ch):
-    if ch in ("SF","B-SF","B+SF"): return "terminal_fission"
+    # Beta-delayed fission is a delayed branch of beta decay, not an
+    # independent spontaneous-fission mode. Keep it in the beta accounting.
     if ch.startswith("B-") and ch!="B-": return "delayed_beta_minus"
     if ch.startswith("B+") and ch!="B+": return "delayed_beta_plus"
+    if ch=="SF": return "terminal_fission"
     if ch in ("B-","B+","EC","e+","EC+B+","2B-","2B+"): return "primary_beta_or_capture"
     if ch=="A": return "alpha"
     if particle_delta(ch): return "particle_emission"
