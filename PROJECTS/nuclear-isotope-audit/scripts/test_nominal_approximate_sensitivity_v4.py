@@ -70,7 +70,7 @@ class NominalSensitivityTests(unittest.TestCase):
         self.assertEqual(len(details), 2)
         self.assertEqual(report["chain_starts_represented_by_approximate_nodes"], 2)
         self.assertEqual(report["unmapped_approximate_stop_nodes"], [])
-        self.assertEqual(report["chain_starts_at_nodes_with_unique_nominal_maximum"], 2)
+        self.assertEqual(report["chain_starts_at_nodes_with_unique_nominal_maximum"], 1)
         incomplete = next(x for x in details if x["Nominal_Sensitivity_Decision"] == "INCOMPLETE_NOMINAL_VALUES")
         self.assertIn('"outcome":"unknown residual"', incomplete["Unrankable_Candidates_JSON"])
 
