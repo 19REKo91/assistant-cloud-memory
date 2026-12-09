@@ -44,6 +44,13 @@ class TestNubaseV4(unittest.TestCase):
                 self.group("upper_bounded",22,0,22,"upper_limit")]
         self.assertEqual(V4.select_outcome(groups,[]),("Resolved_By_Bounds","lower_bounded"))
 
+    def test_derived_residual_dominance_is_not_mislabelled_as_point_estimate(self):
+        derived=self.group("direct_beta_residual",58.988,51.982,65.994,"derived_interval")
+        alpha=self.group("alpha",41,34,48,has_uncertainty=True)
+        fission=self.group("delayed_fission",0.012,0.006,0.018,has_uncertainty=True)
+        self.assertEqual(V4.select_outcome([derived,alpha,fission],[]),
+                         ("Resolved_By_Conservative_Intervals","direct_beta_residual"))
+
     def test_approximate_competition_is_not_ranked(self):
         groups=[self.group("approximate",88,88,88,"approximate"),
                 self.group("exact",12,12,12)]
