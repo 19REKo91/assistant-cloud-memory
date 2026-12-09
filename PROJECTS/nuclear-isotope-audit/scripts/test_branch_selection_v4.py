@@ -89,6 +89,15 @@ class TestNubaseV4(unittest.TestCase):
         self.assertEqual(V4.select_outcome(groups,["observed_unknown:A"]),
                          ("Unresolved_Observed_Unknown",""))
 
+    def test_unknown_channel_does_not_hide_other_review_blockers(self):
+        groups=[self.group("daughter_A",100,100,100)]
+        blockers=["observed_unknown:A","Bplus_EC_eplus_relationship_review"]
+        self.assertEqual(V4.select_outcome(groups,blockers),("Review_Required",""))
+
+    def test_unknown_channel_without_quantified_competitor_is_still_unresolved(self):
+        self.assertEqual(V4.select_outcome([],["observed_unknown:A"]),
+                         ("Unresolved_Observed_Unknown",""))
+
     def test_ensdf_integer_uncertainty_scaling(self):
         x = V4.parse_value("=", "25.9 23")
         self.assertAlmostEqual(x["reported_value"], 25.9)
