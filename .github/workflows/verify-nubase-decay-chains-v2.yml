@@ -1,0 +1,42 @@
+name: Verify NUBASE2020 Branch Parser and Decay Chains v2
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "PROJECTS/nuclear-isotope-audit/scripts/verify_branch_parser_decay_chain_audit_v2.py"
+      - "PROJECTS/nuclear-isotope-audit/data/raw/nubase_4.mas20.txt"
+      - "PROJECTS/nuclear-isotope-audit/outputs/branch_selection_audit_v2.csv"
+      - "PROJECTS/nuclear-isotope-audit/outputs/decay_chain_summary_v2.csv"
+      - "PROJECTS/nuclear-isotope-audit/outputs/decay_chain_steps_v2.csv"
+      - ".github/workflows/verify-nubase-decay-chains-v2.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Verify source coverage, CSV integrity, chain continuity, and box arithmetic
+        run: |
+          python PROJECTS/nuclear-isotope-audit/scripts/verify_branch_parser_decay_chain_audit_v2.py
+
+      - name: Upload verification report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: branch-parser-decay-chain-verification-v2
+          path: PROJECTS/nuclear-isotope-audit/outputs/branch_parser_decay_chain_verification_v2.json
+          if-no-files-found: warn
+          retention-days: 30
