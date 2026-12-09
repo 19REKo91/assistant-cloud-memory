@@ -260,6 +260,6 @@ python main.py
 
 - السكربت: [verify_branch_parser_decay_chain_audit_v2.py](./scripts/verify_branch_parser_decay_chain_audit_v2.py) — يستخدم Python القياسي فقط، ويتحقق من سجلات المصدر الثابتة، ومطابقة CSV، وتتابع السلاسل، ونهاياتها، وإعادة حساب (n,L,U,P) من فائض الكتلة.
 - سير العمل: [verify-nubase-decay-chains-v2.yml](../../.github/workflows/verify-nubase-decay-chains-v2.yml).
-- التشغيل الناجح: [GitHub Actions #48268456674](https://github.com/19REKo91/assistant-cloud-memory/actions/runs/48268456674)؛ Artifact: [16264194878](https://github.com/19REKo91/assistant-cloud-memory/actions/runs/48268456674/artifacts/16264194878).
+- التشغيل النهائي الناجح بعد إصلاح عدّاد سجلات المصدر: [GitHub Actions #48268662371](https://github.com/19REKo91/assistant-cloud-memory/actions/runs/48268662371)؛ Artifact: [16265943223](https://github.com/19REKo91/assistant-cloud-memory/actions/runs/48268662371/artifacts/16265943223).
 - النتيجة: 0 أخطاء؛ 5,843 سجل مصدر، 3,558 حالة أرضية، 3,305 سجل غير مستقر، 11,559 انتقال ابنة، و100 حدث SF نهائي. تمت مطابقة كل سجلات CSV مع المصدر، والتحقق من استمرارية المسارات وحسابات الصندوق.
 - **حدّ النطاق:** هذا مدقق مستقل للمخرجات وليس إعادة تنفيذ لمحلّل الفروع؛ لا يعيد توليد CSVs. إعادة بناء محلّل الفروع وإعادة إنتاج النتائج من النص الخام ما زالت مطلوبة قبل وصف خط التحليل بأنه قابل لإعادة الإنتاج بالكامل.
