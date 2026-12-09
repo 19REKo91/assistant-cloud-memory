@@ -305,8 +305,8 @@ class TestNubaseV4(unittest.TestCase):
                          ["primary_beta_or_capture","delayed_beta_minus","delayed_beta_minus"])
 
     def test_nubase_state_feeding_split_parser(self):
-        self.assertEqual(V4.parse_state_feeding("100[gs=0,m=100]"),{"gs":0.0,"m":100.0})
-        self.assertEqual(V4.parse_state_feeding("100[gs=12,m=88]"),{"gs":12.0,"m":88.0})
+        self.assertEqual(V4.parse_state_feeding("100[gs=0,m=100]"),{"gs":0.0,"m":100.0,"channel_total":100.0})
+        self.assertEqual(V4.parse_state_feeding("100[gs=12,m=88]"),{"gs":12.0,"m":88.0,"channel_total":100.0})
         with self.assertRaises(ValueError):
             V4.parse_state_feeding("100[gs=12,m=80]")
 
@@ -338,12 +338,24 @@ class TestNubaseV4(unittest.TestCase):
             ("Nominal_PointEstimate","STATE:M:(77, 32)"))
 
     def test_24ne_and_77ga_source_records_keep_isomer_feeding(self):
-        for name,expected in (("24Ne",{"gs":0.0,"m":100.0}),
-                              ("77Ga",{"gs":12.0,"m":88.0})):
+        for name,expected in (("24Ne",{"gs":0.0,"m":100.0,"channel_total":100.0}),
+                              ("77Ga",{"gs":12.0,"m":88.0,"channel_total":100.0})):
             record=find_ground_state(name)
             tokens=V4.tokenize(record["Raw_Decay_Modes"])
             self.assertEqual(len(tokens),1)
             self.assertEqual(V4.parse_state_feeding(tokens[0][2]),expected)
+
+    def test_state_feeding_values_are_absolute_not_percent_of_100(self):
+        payload="98.6 3[gs=0,m=98.6]"
+        feeding=V4.parse_state_feeding(payload)
+        self.assertEqual(feeding,{"gs":0.0,"m":98.6,"channel_total":98.6})
+        item={**V4.parse_value("=","98.6 3"),"channel":"IT","outcome":(118,49),
+              "operator":"=","state_feeding":feeding}
+        split=V4.split_state_feeding(item)
+        self.assertEqual(len(split),1)
+        self.assertAlmostEqual(split[0]["reported_value"],98.6)
+        self.assertAlmostEqual(split[0]["lower"],98.3)
+        self.assertAlmostEqual(split[0]["upper"],98.9)
 
     def test_state_feeding_split_changes_dominant_daughter_state(self):
         base={**V4.parse_value("=","100"),"channel":"B-","outcome":(77,32),
