@@ -147,7 +147,7 @@ def combine(items):
             g["unc"]=g["unc"] or item["unc"]
             g["bound"]=g["bound"] or item["bound"]
             g["approx"]=g["approx"] or item["approx"]
-            g["channels"].append(item["channel"])
+            g.setdefault("channels", [g["channel"]]).append(item["channel"])
     return list(groups.values())
 
 def parse_record(rec):
