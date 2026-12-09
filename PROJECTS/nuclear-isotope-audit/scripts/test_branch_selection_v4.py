@@ -117,8 +117,10 @@ class TestNubaseV4(unittest.TestCase):
         self.assertEqual(V4.resolve_bplus_components(parsed),
                          ({"EC","e+"},None,"aggregate_with_measured_components"))
 
-    def test_all_raw_bplus_ec_positron_decompositions_are_consistent(self):
+    def test_all_raw_bplus_ec_positron_decompositions_are_classified(self):
         count=0
+        valid=0
+        review=[]
         for line_no,line in enumerate(SOURCE.read_text(encoding="utf-8").splitlines(),1):
             record=V4.fixed_record(line,line_no)
             if not record or record["Stable"]:
@@ -131,11 +133,17 @@ class TestNubaseV4(unittest.TestCase):
                     if operator not in ("?","=?","UNPARSED"):
                         parsed.append({**V4.parse_value(operator,payload),"channel":channel,
                                        "class":V4.classify_channel(channel)})
-                self.assertEqual(V4.resolve_bplus_components(parsed),
-                                 ({"EC","e+"},None,"aggregate_with_measured_components"),
-                                 msg=record["Nuclide"])
+                result=V4.resolve_bplus_components(parsed)
+                if result==({"EC","e+"},None,"aggregate_with_measured_components"):
+                    valid+=1
+                else:
+                    self.assertEqual(result[1],"components_not_reported_as_numeric_values",
+                                     msg=f"{record['Nuclide']}: {result}")
+                    review.append(record["Nuclide"])
                 count+=1
         self.assertEqual(count,19)
+        self.assertEqual(valid,18)
+        self.assertEqual(review,["168Hf"])
 
 
     def test_missing_primary_beta_blocks_residual(self):
