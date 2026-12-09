@@ -63,6 +63,22 @@ class TestNubaseV4(unittest.TestCase):
         self.assertIsNone(residual)
         self.assertEqual(error,"missing_or_multiple_primary_beta")
 
+    def test_bounded_delayed_branch_does_not_create_fake_central_residual(self):
+        primary={**V4.parse_value("=","100"),"channel":"B-"}
+        delayed={**V4.parse_value(">","55"),"channel":"B-n"}
+        residual,error=V4.derive_primary_residual([primary],[delayed],"B-",(10,5))
+        self.assertIsNone(error)
+        self.assertIsNone(residual["reported_value"])
+        self.assertEqual((residual["lower"],residual["upper"]),(0.0,45.0))
+
+    def test_approximate_delayed_branch_does_not_create_fake_central_residual(self):
+        primary={**V4.parse_value("=","100"),"channel":"B-"}
+        delayed={**V4.parse_value("~","50"),"channel":"B-n"}
+        residual,error=V4.derive_primary_residual([primary],[delayed],"B-",(10,5))
+        self.assertIsNone(error)
+        self.assertIsNone(residual["reported_value"])
+        self.assertEqual((residual["lower"],residual["upper"]),(0.0,100.0))
+
     def test_blocker_prevents_selection(self):
         groups=[self.group("daughter_A",100,100,100)]
         self.assertEqual(V4.select_outcome(groups,["delayed_branch_accounting_required"]),
