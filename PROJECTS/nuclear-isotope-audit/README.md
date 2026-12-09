@@ -59,6 +59,8 @@
 - تقرير السلاسل: [تدقيق مخرجات v4](./reports/2026-12-09_v4_chain_reconstruction_audit.md).
 - مقارنة الإصدارات: [تقرير v2/v3/v4](./reports/2026-12-09_v2_v4_chain_comparison.md) — مقارنة صفية v2/v4، وملخص v3 مع توضيح أن Artifact v3 لا يحتوي CSV صفياً كاملاً.
 - [تدقيق القنوات التقريبية](./reports/2026-12-09_approximate_competition_audit.md) — 110 نويدات بحالة Unresolved_Approximate_Competition وأثرها على 454 سلسلة.
+- [منهج اختبار حساسية القيم الاسمية للقنوات التقريبية](./reports/2026-12-09_nominal_approximate_sensitivity_v4_method.md) — اختبار منفصل لا يغيّر القرار الرسمي، ويضم العقد الأيزومرية ويرفض ترتيب المنافسات ذات القيم الاسمية الناقصة.
+- [نتائج اختبار حساسية القيم الاسمية](./reports/2026-12-09_nominal_approximate_sensitivity_v4_results.md) — 84 فائزاً اسمياً، 26 عقدة غير مكتملة، وتعادل واحد؛ 336/454 سلسلة عند عقد ذات فائز اسمي منفرد. الحساب مستقل على Artifact v4 السابق، وليس تشغيل Actions جديداً.
 - السكربتات: [rebuild_decay_chains_v4.py](./scripts/rebuild_decay_chains_v4.py)، [compare_decay_chains_v2_v4.py](./scripts/compare_decay_chains_v2_v4.py).
 - الاختبارات: [اختبارات السلاسل](./scripts/test_rebuild_decay_chains_v4.py)، [اختبارات المقارنة](./scripts/test_compare_decay_chains_v2_v4.py).
 - أحدث تشغيل كامل: [Actions #48280450646](https://github.com/19REKo91/assistant-cloud-memory/actions/runs/48280450646)؛ 48 اختبار محلّل، 7 اختبارات سلاسل، و5 اختبارات مقارنة.
