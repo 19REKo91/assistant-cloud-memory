@@ -292,8 +292,9 @@ def main():
     write_csv(outdir/"branch_channels_v4.csv",channel_rows)
     write_csv(outdir/"branch_selection_v4.csv",summaries)
     expected_channel_rows=sum(x["Raw_Channel_Count"] for x in summaries)
-    if len(channel_rows)!=expected_channel_rows:
-        raise SystemExit(f"Channel ledger lost or duplicated tokens: {len(channel_rows)} rows vs {expected_channel_rows} token count")
+    raw_channel_rows=sum(1 for x in channel_rows if x["Operator"]!="derived")
+    if raw_channel_rows!=expected_channel_rows:
+        raise SystemExit(f"Channel ledger lost or duplicated raw tokens: {raw_channel_rows} rows vs {expected_channel_rows} token count")
     invalid_daughters=[]
     for row in channel_rows:
         outcome=row["Outcome"]
@@ -305,7 +306,8 @@ def main():
     if invalid_daughters:
         raise SystemExit(f"Physically invalid daughter A/Z mappings: {invalid_daughters[:10]}")
     report={"source_records":source_count,"unstable_ground_state_records":len(records),
-        "parsed_channel_rows":len(channel_rows),"summary_rows":len(summaries),
+        "parsed_channel_rows":len(channel_rows),"raw_channel_rows":raw_channel_rows,
+        "derived_residual_rows":len(channel_rows)-raw_channel_rows,"summary_rows":len(summaries),
         "status_counts":dict(sorted(status_counts.items())),
         "raw_channel_count_total":sum(x["Raw_Channel_Count"] for x in summaries),
         "unparsed_channel_count_total":sum(x["Unparsed_Channel_Count"] for x in summaries),
