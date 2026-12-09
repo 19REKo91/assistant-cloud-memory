@@ -61,6 +61,7 @@
 1. **134In هو أول تصحيح خارجي كمي قوي** ضمن هذه الجولة: القيم التجريبية 2021 تحسم الفائز β1n عند 89(3)%، وتفسر لماذا كان مدخل NUBASE2020 القديم (\sim65\%) غير كافٍ.
 2. توجد مطابقة جيدة في 27P و46Mn و112I و121Ce و147Dy، لكنها لا تحسم كل المتبقيات المشتقة في العقدة.
 3. توجد تعارضات تستوجب إيقاف أي override في 23Si و60Ge و115Cs و149Yb و179Hg.
+4. تدقيق النيوترونات كشف أن 34Na يملك تحققاً مستقلاً لعائد النيوترونات الكلي (115(20) لكل 100 اضمحلال)، لكنه لا يفصل فرعي 1n و2n. أما 53K فالأرقام المنشورة حدود لا قيم مركزية، وهو ما يدعم إبقاء المتبقي غير محسوم.
 4. القيم النوعية `obs` لا تتحول إلى نسب رقمية؛ ووجود قناة مرصودة لا يحدد شدتها.
 5. لا توجد أي تغييرات على ملفات v4 الرسمية أو بيانات NUBASE2020 الخام. لم تُعد بناء المسارات الافتراضية downstream.
 
@@ -71,6 +72,8 @@
 - Berkeley Summary table: https://nucleardata.berkeley.edu/research/betap_pages/Summary_table_Beta_delayed.pdf — القيم المذكورة لـ23Si و27P و46Mn و60Ge و112I و115Cs و121Ce و147Dy و148Er و149Yb و179Hg.
 - ENSDF, 149Yb adopted levels: https://www.nndc.bnl.gov/ensnds/149/Yb/adopted.pdf — ملاحظة أن (%\epsilon p>0) وأن نسب تغذية حالات الابنة المعروضة نسبية/تقديرية.
 - Xu et al., *Phys. Rev. C* 60, 061302(R) (1999), DOI: https://doi.org/10.1103/PhysRevC.60.061302 — رصد 135Gd و139Dy ضمن β-delayed proton precursors.
+- Langevin et al., *Nucl. Phys. A* 414 (1984), DOI: https://doi.org/10.1016/0375-9474(84)90502-5 — قياس β-delayed neutron yields لـ29–34Na؛ ملحق تقييم Birch et al. يسجل 115(20) لـ34Na.
+- Birch et al., supplementary evaluation comments: https://www.nndc.bnl.gov/nndc/journals/B-DN_paper_supplementary_file_21Aug15.pdf — يوضح أن 53K: P1n+P2n=85(19)%, lower limit P1n=64(11)%, upper limit P2n=10(5)%، وأن بيانات 45S الأولية لا تتضمن تفاصيل قياس Pn.
 - IAEA Reference Database for Beta-Delayed Neutron Emission: https://www-nds.iaea.org/beta-delayed-neutron/database.html — قاعدة التقييم والقياسات الفردية.
 - Liang et al., *Nucl. Data Sheets* 168 (2020), DOI: https://doi.org/10.1016/j.nds.2020.09.001 — تقييم Pn للنويدات ذات Z>28.
 - Birch et al., *Nucl. Data Sheets* 120 (2014), DOI: https://doi.org/10.1016/j.nds.2014.07.008 — تقييم Pn للنويدات ذات Z≤28.
