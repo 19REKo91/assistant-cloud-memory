@@ -10,6 +10,40 @@ V4 = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(V4)
 
 class TestNubaseV4(unittest.TestCase):
+    @staticmethod
+    def group(outcome, value, lower, upper, qualifier="point", has_uncertainty=False):
+        return {"outcome":outcome,"value":value,"lower":lower,"upper":upper,
+                "qualifiers":[qualifier],"all_have_reported_uncertainty":has_uncertainty}
+
+    def test_strict_interval_dominance(self):
+        groups=[self.group("daughter_A",80,78,82,has_uncertainty=True),
+                self.group("daughter_B",20,18,22,has_uncertainty=True)]
+        self.assertEqual(V4.select_outcome(groups,[]),("Resolved_1sigma","daughter_A"))
+
+    def test_equal_exact_branches_are_a_tie(self):
+        groups=[self.group("daughter_A",50,50,50),self.group("daughter_B",50,50,50)]
+        self.assertEqual(V4.select_outcome(groups,[]),("Unresolved_Tie",""))
+
+    def test_overlapping_intervals_do_not_select(self):
+        groups=[self.group("daughter_A",52,48,56,has_uncertainty=True),
+                self.group("daughter_B",48,44,52,has_uncertainty=True)]
+        self.assertEqual(V4.select_outcome(groups,[]),("Unresolved_Overlapping_Intervals",""))
+
+    def test_limits_can_resolve_only_when_intervals_separate(self):
+        groups=[self.group("lower_bounded",55,55,100,"lower_limit"),
+                self.group("upper_bounded",22,0,22,"upper_limit")]
+        self.assertEqual(V4.select_outcome(groups,[]),("Resolved_By_Bounds","lower_bounded"))
+
+    def test_approximate_competition_is_not_ranked(self):
+        groups=[self.group("approximate",88,88,88,"approximate"),
+                self.group("exact",12,12,12)]
+        self.assertEqual(V4.select_outcome(groups,[]),("Unresolved_Approximate_Competition",""))
+
+    def test_blocker_prevents_selection(self):
+        groups=[self.group("daughter_A",100,100,100)]
+        self.assertEqual(V4.select_outcome(groups,["delayed_branch_accounting_required"]),
+                         ("Review_Required",""))
+
     def test_ensdf_integer_uncertainty_scaling(self):
         x = V4.parse_value("=", "25.9 23")
         self.assertAlmostEqual(x["reported_value"], 25.9)
