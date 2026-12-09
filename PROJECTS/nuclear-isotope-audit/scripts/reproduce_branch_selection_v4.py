@@ -31,8 +31,8 @@ def tokenize(raw):
         if not t or t.startswith("IS="): continue
         compound=re.fullmatch(r"([A-Za-z0-9+-]+)\s+\?\s+([A-Za-z0-9+-]+)\s+\?",t)
         if compound:
-            tokens.extend([(compound.group(1),"?","",compound.group(1)+" ?"),
-                           (compound.group(2),"?","",compound.group(2)+" ?")])
+            tokens.extend([(compound.group(1),"?","",t),
+                           (compound.group(2),"?","",t)])
             continue
         m=re.match(r"^(.*?)([=<>~])\s*(.*)$",t)
         if m:
@@ -130,6 +130,12 @@ def main():
         if r and not r["Stable"]:records.append(r)
 
     channel_rows=[]; summaries=[]; status_counts=Counter(); raw_count=Counter()
+    record_keys=[(r["A"],r["Z"],r["Nuclide"]) for r in records]
+    source_lines=[r["Source_Line"] for r in records]
+    if len(record_keys)!=len(set(record_keys)):
+        raise SystemExit("Duplicate ground-state nuclide keys detected")
+    if len(source_lines)!=len(set(source_lines)):
+        raise SystemExit("Duplicate source-line references detected")
     for r in records:
         parsed=[]; unknown=[]; unobserved=[]; unparsed=[]; flags=[]
         for ch,op,payload,rawtok in tokenize(r["Raw_Decay_Modes"]):
@@ -231,6 +237,19 @@ def main():
             w=csv.DictWriter(f,fieldnames=list(rows[0].keys()));w.writeheader();w.writerows(rows)
     write_csv(outdir/"branch_channels_v4.csv",channel_rows)
     write_csv(outdir/"branch_selection_v4.csv",summaries)
+    expected_channel_rows=sum(x["Raw_Channel_Count"] for x in summaries)
+    if len(channel_rows)!=expected_channel_rows:
+        raise SystemExit(f"Channel ledger lost or duplicated tokens: {len(channel_rows)} rows vs {expected_channel_rows} token count")
+    invalid_daughters=[]
+    for row in channel_rows:
+        outcome=row["Outcome"]
+        m=re.fullmatch(r"\\((\\d+), (\\d+)\\)",outcome)
+        if m:
+            da,dz=int(m.group(1)),int(m.group(2))
+            if da<=0 or dz<0 or dz>da:
+                invalid_daughters.append((row["Nuclide"],row["Raw_Channel"],outcome))
+    if invalid_daughters:
+        raise SystemExit(f"Physically invalid daughter A/Z mappings: {invalid_daughters[:10]}")
     report={"source_records":source_count,"unstable_ground_state_records":len(records),
         "parsed_channel_rows":len(channel_rows),"summary_rows":len(summaries),
         "status_counts":dict(sorted(status_counts.items())),
