@@ -117,6 +117,34 @@ class TestNubaseV4(unittest.TestCase):
         self.assertEqual(V4.resolve_bplus_components(parsed),
                          ({"EC","e+"},None,"aggregate_with_measured_components"))
 
+    def test_228np_beta_delayed_fission_subtracts_from_ec_parent(self):
+        record=find_ground_state("228Np")
+        parsed=[]
+        delayed=[]
+        for channel,operator,payload,_ in V4.tokenize(record["Raw_Decay_Modes"]):
+            item={**V4.parse_value(operator,payload),"channel":channel,
+                  "class":V4.classify_channel(channel),
+                  "outcome":V4.daughter(channel,record["A"],record["Z"])}
+            if item["class"].startswith("delayed_"):
+                delayed.append(item)
+            else:
+                parsed.append(item)
+        excluded,error,mode=V4.resolve_bplus_components(parsed)
+        self.assertIsNone(error)
+        self.assertEqual(mode,"no_aggregate_component_overlap")
+        parent,replace,error=V4.resolve_beta_plus_parent(
+            parsed,[],[],error,mode,V4.daughter("B+",record["A"],record["Z"]))
+        self.assertIsNone(error)
+        self.assertEqual(replace,{"EC"})
+        self.assertEqual(parent["channel"],"B+ [EC]")
+        residual,error=V4.derive_primary_residual(
+            [parent],delayed,"B+",V4.daughter("B+",record["A"],record["Z"]))
+        self.assertIsNone(error)
+        self.assertAlmostEqual(residual["reported_value"],58.988)
+        self.assertAlmostEqual(residual["lower"],51.982)
+        self.assertAlmostEqual(residual["upper"],65.994)
+
+
     def test_all_raw_bplus_ec_positron_decompositions_are_classified(self):
         count=0
         valid=0
