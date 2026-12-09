@@ -138,11 +138,14 @@ class TestNubaseV4(unittest.TestCase):
         self.assertEqual(replace,{"EC"})
         self.assertEqual(parent["channel"],"B+ [EC]")
         residual,error=V4.derive_primary_residual(
-            [parent],delayed,"B+",V4.daughter("B+",record["A"],record["Z"]))
+            [parent],delayed,parent["channel"],V4.daughter("B+",record["A"],record["Z"]),
+            residual_label="B+ [residual]")
         self.assertIsNone(error)
         self.assertAlmostEqual(residual["reported_value"],58.988)
         self.assertAlmostEqual(residual["lower"],51.982)
         self.assertAlmostEqual(residual["upper"],65.994)
+        self.assertEqual(residual["channel"],"B+ [residual]")
+        self.assertEqual(residual["derived_from"],["B+ [EC]","B+SF"])
 
 
     def test_all_raw_bplus_ec_positron_decompositions_are_classified(self):
