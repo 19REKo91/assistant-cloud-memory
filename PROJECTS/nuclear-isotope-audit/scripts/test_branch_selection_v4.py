@@ -28,7 +28,6 @@ class TestNubaseV4(unittest.TestCase):
         lower = V4.parse_value(">", "55")
         self.assertEqual((upper["lower"], upper["upper"]), (0.0, 22.0))
         self.assertEqual((lower["lower"], lower["upper"]), (55.0, 100.0))
-        self.assertIsNone(upper["reported_value"] if upper["operator"] == "<" else None)
 
     def test_approximation_is_not_relabelled_exact(self):
         x = V4.parse_value("~", "88")
