@@ -98,7 +98,8 @@ def parse_payload(op, payload):
                     err *= 10.0 ** (exponent-decimals)
                 lo=value-err; hi=value+err; has_unc=True
     if op=="<":
-        lo,hi=0.0,value
+        value=0.0
+        lo,hi=0.0,float(m.group(1))
     elif op==">":
         lo,hi=value,100.0
     lo=min(100.0,max(0.0,lo)); hi=min(100.0,max(0.0,hi))
