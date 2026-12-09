@@ -9,6 +9,15 @@ SPEC = importlib.util.spec_from_file_location("nubase_v4", SCRIPT)
 V4 = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(V4)
 
+SOURCE = SCRIPT.parents[1] / "data" / "raw" / "nubase_4.mas20.txt"
+
+def find_ground_state(name):
+    for line_no,line in enumerate(SOURCE.read_text(encoding="utf-8").splitlines(),1):
+        record=V4.fixed_record(line,line_no)
+        if record and record["Nuclide"]==name:
+            return record
+    raise AssertionError(f"Missing ground-state source record: {name}")
+
 class TestNubaseV4(unittest.TestCase):
     @staticmethod
     def group(outcome, value, lower, upper, qualifier="point", has_uncertainty=False):
@@ -158,6 +167,31 @@ class TestNubaseV4(unittest.TestCase):
         self.assertEqual([x[3] for x in tokens], ["B+ ?", "B+p ? 2p ?", "B+p ? 2p ?"])
         self.assertEqual(V4.daughter("B+p", 90, 46), (89, 44))
         self.assertEqual(V4.daughter("2p", 90, 46), (88, 44))
+
+    def test_source_anchor_23si_and_34na(self):
+        si=find_ground_state("23Si")
+        self.assertEqual([x[0] for x in V4.tokenize(si["Raw_Decay_Modes"])],["B+","B+p","B+2p"])
+        na=find_ground_state("34Na")
+        tokens=V4.tokenize(na["Raw_Decay_Modes"])
+        self.assertEqual([x[0] for x in tokens],["B-","B-2n","B-n"])
+        self.assertEqual([V4.classify_channel(x[0]) for x in tokens],
+                         ["primary_beta_or_capture","delayed_beta_minus","delayed_beta_minus"])
+
+    def test_source_anchor_41si_bound_is_not_a_central_value(self):
+        record=find_ground_state("41Si")
+        tokens=V4.tokenize(record["Raw_Decay_Modes"])
+        branch=next(x for x in tokens if x[0]=="B-n")
+        parsed=V4.parse_value(branch[1],branch[2])
+        self.assertEqual((parsed["lower"],parsed["upper"]),(55.0,100.0))
+
+    def test_source_anchors_for_heavy_beta_delayed_fission(self):
+        for name in ("256Fm","261Rf","262Db","263Db"):
+            record=find_ground_state(name)
+            channels=[x[0] for x in V4.tokenize(record["Raw_Decay_Modes"])]
+            self.assertIn("SF",channels)
+            self.assertIn("A",channels)
+        self.assertEqual(V4.classify_channel("B-SF"),"delayed_beta_minus")
+        self.assertEqual(V4.classify_channel("B+SF"),"delayed_beta_plus")
 
     def test_nubase_branch_uncertainty_style(self):
         x = V4.parse_value("=", "12.1 23")
