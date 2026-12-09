@@ -70,6 +70,8 @@ class NominalSensitivityTests(unittest.TestCase):
         self.assertEqual(report["chain_starts_represented_by_approximate_nodes"], 2)
         self.assertEqual(report["unmapped_approximate_stop_nodes"], [])
         self.assertEqual(report["chain_starts_at_nodes_with_unique_nominal_maximum"], 2)
+        incomplete = next(x for x in details if x["Nominal_Sensitivity_Decision"] == "INCOMPLETE_NOMINAL_VALUES")
+        self.assertIn('"outcome":"b"', incomplete["Unrankable_Candidates_JSON"])
 
     def test_only_approximate_competition_rows_are_included(self):
         selection = [self.row([
