@@ -156,7 +156,9 @@ def combine(items):
             groups[key]=dict(item)
         else:
             g=groups[key]
-            g["v"]+=item["v"]; g["lo"]+=item["lo"]; g["hi"]+=item["hi"]
+            g["v"]=min(100.0,g["v"]+item["v"])
+            g["lo"]=min(100.0,g["lo"]+item["lo"])
+            g["hi"]=min(100.0,g["hi"]+item["hi"])
             g["unc"]=g["unc"] or item["unc"]
             g["bound"]=g["bound"] or item["bound"]
             g["approx"]=g["approx"] or item["approx"]
@@ -166,6 +168,7 @@ def combine(items):
 def parse_record(rec):
     parsed=[]
     flags=set()
+    if "IS=" in rec["raw"]: flags.add("IS")
     unknown=[]
     unparsed=[]
     for channel,op,payload in split_tokens(rec["raw"]):
@@ -217,18 +220,21 @@ def parse_record(rec):
         if base["channel"] not in ("B-","B+"):
             adjusted.append(base); continue
         prefix=base["channel"]
-        delayed=[x for x in parsed if x["channel"].startswith(prefix) and x["channel"]!=prefix and not x["bound"]]
+        delayed=[x for x in parsed if x["channel"].startswith(prefix) and x["channel"]!=prefix]
         if delayed:
-            sum_v=sum(x["v"] for x in delayed)
+            # Point estimate: subtract measured/approximate branches and lower
+            # bounds; an upper limit contributes zero to the central estimate.
+            sum_v=sum(x["v"] if (not x["bound"] or x["op"]==">") else 0.0 for x in delayed)
             sum_lo=sum(x["lo"] for x in delayed)
             sum_hi=sum(x["hi"] for x in delayed)
             b=dict(base)
             b["v"]=base["v"]-sum_v
             b["lo"]=base["lo"]-sum_hi
             b["hi"]=base["hi"]-sum_lo
+            b["v"]=min(100.0,max(0.0,b["v"]))
             b["lo"]=min(100.0,max(0.0,b["lo"])); b["hi"]=min(100.0,max(0.0,b["hi"]))
             b["unc"]=base["unc"] or any(x["unc"] for x in delayed)
-            if b["v"]>0:
+            if b["v"]>TOL:
                 adjusted.append(b)
         else:
             adjusted.append(base)
@@ -241,7 +247,7 @@ def parse_record(rec):
     if unknown:
         for c in unknown:
             # A known residual channel with unknown intensity could alter the leader.
-            if c in ("B-","B+","EC","e+","EC+B+","2B-","2B+"):
+            if c in ("B-","B+","EC","e+","EC+B+"):
                 blockers.append("unknown_primary:"+c)
             elif c.startswith(("B-","B+")):
                 blockers.append("unknown_delayed:"+c)
