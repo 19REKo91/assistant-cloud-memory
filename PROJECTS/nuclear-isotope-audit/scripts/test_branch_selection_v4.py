@@ -91,7 +91,7 @@ class TestNubaseV4(unittest.TestCase):
             {**V4.parse_value("=","100"),"channel":"B+"},
             {**V4.parse_value("=","100"),"channel":"EC"},
         ]
-        self.assertEqual(V4.resolve_bplus_components(parsed),(set(),"missing_or_duplicate_component","review"))
+        self.assertEqual(V4.resolve_bplus_components(parsed),(set(),"ambiguous_Bplus_and_EC_without_eplus","review"))
 
     def test_separate_ec_and_positron_without_aggregate_bplus_are_retained(self):
         parsed=[
