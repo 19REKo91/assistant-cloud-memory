@@ -221,7 +221,7 @@ def resolve_beta_plus_parent(parsed, unobserved, unknown, component_error,
     parent["outcome"]=parent_outcome
     return parent,replace,None
 
-def derive_primary_residual(primary, delayed, parent_channel, parent_outcome):
+def derive_primary_residual(primary, delayed, parent_channel, parent_outcome, residual_label=None):
     """Subtract quantified beta-delayed branches from the primary beta branch.
 
     Uses conservative interval subtraction. A derived central value is kept
@@ -247,7 +247,7 @@ def derive_primary_residual(primary, delayed, parent_channel, parent_outcome):
         "qualifier":"derived_interval",
         "has_reported_uncertainty":False,
         "operator":"derived",
-        "channel":parent_channel+" [residual]",
+        "channel":residual_label or parent_channel+" [residual]",
         "outcome":parent_outcome,
         "class":"derived_primary_beta_residual",
         "derived_from":[parent_channel]+[x["channel"] for x in delayed],
@@ -369,15 +369,16 @@ def main():
                         if row["Source_Line"]==r["Source_Line"] and row["Raw_Channel"] in replace_channels:
                             row["Selection_Use"]="component_of_beta_residual"
                     residual, residual_error=derive_primary_residual(
-                        parent,delayed_for_beta,beta_channel,daughter(beta_channel,r["A"],r["Z"]))
+                        parent,delayed_for_beta,parent[0]["channel"],
+                        daughter(beta_channel,r["A"],r["Z"]),residual_label=beta_channel+" [residual]")
                     if residual_error:
                         blockers.append(beta_channel+"_residual:"+residual_error)
                     else:
                         if (residual["reported_value"] is not None and residual["reported_value"]>0) or residual["upper"]>0:
                             candidates.append(residual)
                         channel_rows.append({**{k:r[k] for k in ("Nuclide","A","Z","Source_Line")},
-                            "Raw_Channel":beta_channel+" [residual]",
-                            "Raw_Token":"DERIVED: "+ " - ".join(residual["derived_from"]+[x["channel"] for x in delayed_for_beta]),
+                            "Raw_Channel":residual["channel"],
+                            "Raw_Token":"DERIVED: "+ " - ".join(residual["derived_from"]),
                             "Channel_Class":residual["class"],"Outcome":str(residual["outcome"]),
                             "Operator":"derived","Qualifier":residual["qualifier"],
                             "Reported_Value":residual["reported_value"] if residual["reported_value"] is not None else "",
