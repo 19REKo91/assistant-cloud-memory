@@ -169,6 +169,12 @@ def parse_record(rec):
     unknown=[]
     unparsed=[]
     for channel,op,payload in split_tokens(rec["raw"]):
+        if "[gs=" in payload:
+            gs=re.search(r"\[gs=([0-9.]+),m=([0-9.]+)\]",payload)
+            if gs and float(gs.group(2))>0:
+                flags.add("observed_unknown")
+                unknown.append(channel)
+                continue
         if op=="?":
             flags.add("expected_unobserved")
             continue
@@ -211,7 +217,7 @@ def parse_record(rec):
         if base["channel"] not in ("B-","B+"):
             adjusted.append(base); continue
         prefix=base["channel"]
-        delayed=[x for x in parsed if x["channel"].startswith(prefix) and x["channel"]!=prefix]
+        delayed=[x for x in parsed if x["channel"].startswith(prefix) and x["channel"]!=prefix and not x["bound"]]
         if delayed:
             sum_v=sum(x["v"] for x in delayed)
             sum_lo=sum(x["lo"] for x in delayed)
@@ -220,7 +226,7 @@ def parse_record(rec):
             b["v"]=base["v"]-sum_v
             b["lo"]=base["lo"]-sum_hi
             b["hi"]=base["hi"]-sum_lo
-            b["lo"]=max(0.0,b["lo"]); b["hi"]=max(0.0,b["hi"])
+            b["lo"]=min(100.0,max(0.0,b["lo"])); b["hi"]=min(100.0,max(0.0,b["hi"]))
             b["unc"]=base["unc"] or any(x["unc"] for x in delayed)
             if b["v"]>0:
                 adjusted.append(b)
@@ -235,7 +241,11 @@ def parse_record(rec):
     if unknown:
         for c in unknown:
             # A known residual channel with unknown intensity could alter the leader.
-            if outcome(c,rec["A"],rec["Z"]) is not None:
+            if c in ("B-","B+","EC","e+","EC+B+","2B-","2B+"):
+                blockers.append("unknown_primary:"+c)
+            elif c.startswith(("B-","B+")):
+                blockers.append("unknown_delayed:"+c)
+            elif outcome(c,rec["A"],rec["Z"]) is not None:
                 blockers.append("unknown_intensity:"+c)
     if unparsed:
         blockers.extend("unparsed_mode:"+c for c in unparsed)
@@ -247,7 +257,7 @@ def parse_record(rec):
         "Selected_Outcome":"","Selected_Percent":"","Selected_Lower_1sigma":"",
         "Selected_Upper_1sigma":"","Outcome_Count":len(grouped),
         "Blockers":"|".join(sorted(set(blockers))),
-        "Flags":"|".join(sorted(flags)),
+        "Flags":"|".join(x for x in ["missing_uncertainty","bound","expected_unobserved","observed_unknown","approximate","Bplus_components_are_breakdown","zero_branch"] if x in flags),
     }
     if not grouped:
         result["Selection_Status"]="No_Quantified_Outcome"
