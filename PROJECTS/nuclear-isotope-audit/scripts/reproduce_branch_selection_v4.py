@@ -45,29 +45,36 @@ def tokenize(raw):
     return tokens
 
 def parse_state_feeding(payload):
-    """Parse NUBASE daughter-state feeding split, if explicitly present."""
+    """Parse absolute gs/m feeding intensities and verify their sum matches the channel."""
     m=re.search(r"\[gs\s*=\s*("+NUM+r")\s*,\s*m\s*=\s*("+NUM+r")\s*\]",payload)
     if not m:
         return None
+    base=re.match(rf"^({NUM})",payload)
+    if not base:
+        raise ValueError(f"Missing channel intensity for state-feeding split: {payload}")
+    total=float(base.group(1))
     gs=float(m.group(1)); isomer=float(m.group(2))
-    if gs<0 or isomer<0 or gs>100 or isomer>100 or abs(gs+isomer-100)>0.1:
+    if gs<0 or isomer<0 or gs>100 or isomer>100 or abs(gs+isomer-total)>0.1:
         raise ValueError(f"Invalid daughter-state feeding split: {payload}")
-    return {"gs":gs,"m":isomer}
+    return {"gs":gs,"m":isomer,"channel_total":total}
 
 def split_state_feeding(item):
-    """Expand a branch into its explicit ground/isomer daughter fractions."""
+    """Expand a branch into absolute ground/isomer daughter intensities."""
     feeding=item.get("state_feeding")
     if not feeding:
         return [item]
+    base=item.get("reported_value")
+    if item.get("operator")!="=" or base is None or base<=0:
+        raise ValueError(f"Cannot split non-numeric state-feeding branch: {item['channel']}")
     result=[]
     for state,pct in (("gs",feeding["gs"]),("m",feeding["m"])):
         if pct<=0:
             continue
-        share=pct/100.0
+        share=pct/base
         x=dict(item)
         x["channel"]=item["channel"]+f" [{state}]"
         x["outcome"]=f"STATE:{state.upper()}:{item['outcome']}"
-        x["reported_value"]=item["reported_value"]*share if item.get("operator")=="=" else None
+        x["reported_value"]=pct
         x["lower"]=item["lower"]*share
         x["upper"]=item["upper"]*share
         x["state_feeding"]=None
