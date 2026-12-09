@@ -89,7 +89,7 @@ def parse_nubase(path: Path):
                 raise ValueError(f"Duplicate ground-state nuclide key: {name}")
             by_name[name] = row
             records.append(row)
-    return records, by_name
+    return records, by_name, source_record_count
 
 
 def box(mass_u: float):
@@ -125,7 +125,7 @@ def main() -> int:
             print(f"ERROR: required file missing: {path}", file=sys.stderr)
             return 2
 
-    raw_records, raw_by_name = parse_nubase(source_path)
+    raw_records, raw_by_name, source_record_count = parse_nubase(source_path)
     stable_records = [r for r in raw_records if r["stable"]]
     unstable_records = [r for r in raw_records if not r["stable"]]
 
@@ -134,6 +134,8 @@ def main() -> int:
     step_rows = read_csv(steps_path)
 
     # Coverage and key uniqueness.
+    if source_record_count != 5843:
+        fail(errors, f"Expected 5843 NUBASE data records, got {source_record_count}")
     if len(raw_records) != 3558:
         fail(errors, f"Expected 3558 ground-state records, got {len(raw_records)}")
     if len(stable_records) != 253:
@@ -294,7 +296,7 @@ def main() -> int:
         fail(errors, f"Stable endpoint net-delta-n counts differ: {dict(stable_net_counts)}")
 
     report = {
-        "source_records": 5843,
+        "source_records": source_record_count,
         "ground_state_records": len(raw_records),
         "stable_ground_states": len(stable_records),
         "unstable_ground_states": len(unstable_records),
