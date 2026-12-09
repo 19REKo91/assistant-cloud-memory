@@ -162,6 +162,7 @@ def main():
                 "value":sum(x["reported_value"] for x in items),
                 "lower":sum(x["lower"] for x in items),"upper":min(100.0,sum(x["upper"] for x in items)),
                 "qualifiers":[x["qualifier"] for x in items],
+                "all_have_reported_uncertainty":all(x["has_reported_uncertainty"] for x in items),
                 "classes":[x["class"] for x in items]})
         grouped.sort(key=lambda x:(-x["value"],x["outcome"]))
         # A record with delayed branches requires explicit primary/delayed
@@ -174,24 +175,30 @@ def main():
         selected=""
         if grouped:
             status="Nominal_PointEstimate"
-            if any("approximate" in x["qualifiers"] for x in grouped):
-                status="Nominal_Approximate"
-            if len(grouped)>1 and grouped[0]["value"]==grouped[1]["value"]:
-                status="Unresolved_Tie"
-            elif blockers:
+            approximate_competition=(len(grouped)>1 and any("approximate" in x["qualifiers"] for x in grouped))
+            if blockers:
                 status="Review_Required"
-            elif len(grouped)>1:
-                if not interval_compare(grouped[0],grouped[1]):
-                    status="Unresolved_Overlapping_Intervals"
-                elif any(q in ("upper_limit","lower_limit") for x in grouped[:2] for q in x["qualifiers"]):
-                    status="Resolved_By_Bounds"
-                elif any(x["lower"] < x["upper"] for x in grouped[:2]):
-                    status="Resolved_1sigma"
+            elif len(grouped)>1 and approximate_competition:
+                status="Unresolved_Approximate_Competition"
+            elif len(grouped)>1 and grouped[0]["value"]==grouped[1]["value"]:
+                status="Unresolved_Tie"
+            else:
+                dominators=[g for g in grouped if all(g["lower"] > other["upper"] + TOL for other in grouped if other is not g)]
+                if len(grouped)==1:
+                    selected=grouped[0]["outcome"]
+                    status="Nominal_Approximate" if "approximate" in grouped[0]["qualifiers"] else "Nominal_PointEstimate"
+                elif len(dominators)==1:
+                    winner=dominators[0]
+                    selected=winner["outcome"]
+                    competitors=[x for x in grouped if x is not winner]
+                    if any(q in ("upper_limit","lower_limit") for x in [winner]+competitors for q in x["qualifiers"]):
+                        status="Resolved_By_Bounds"
+                    elif all(x["all_have_reported_uncertainty"] for x in [winner]+competitors):
+                        status="Resolved_1sigma"
+                    else:
+                        status="Nominal_PointEstimate"
                 else:
-                    status="Nominal_PointEstimate"
-            elif blockers: status="Review_Required"
-            if status not in ("Unresolved_Tie","Review_Required","Unresolved_Overlapping_Intervals"):
-                selected=grouped[0]["outcome"]
+                    status="Unresolved_Overlapping_Intervals"
         elif unparsed or unknown:
             status="Review_Required"
         status_counts[status]+=1
