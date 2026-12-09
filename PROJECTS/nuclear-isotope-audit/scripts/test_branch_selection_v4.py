@@ -101,10 +101,11 @@ class TestNubaseV4(unittest.TestCase):
         self.assertEqual(V4.resolve_bplus_components(parsed),(set(),None,"no_aggregate_component_overlap"))
 
     def test_164ho_ec_and_bplus_are_separate_primary_components(self):
-        parsed=[
-            {**V4.parse_value("=","61 1"),"channel":"EC","class":"primary_beta_or_capture"},
-            {**V4.parse_value("=","39 1"),"channel":"B+","class":"primary_beta_or_capture"},
-        ]
+        record=find_ground_state("164Ho")
+        parsed=[]
+        for channel,operator,payload,_ in V4.tokenize(record["Raw_Decay_Modes"]):
+            parsed.append({**V4.parse_value(operator,payload),"channel":channel,
+                           "class":V4.classify_channel(channel)})
         self.assertEqual(V4.resolve_bplus_components(parsed),(set(),None,"separate_EC_and_positron"))
 
     def test_missing_primary_beta_blocks_residual(self):
