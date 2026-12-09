@@ -53,6 +53,11 @@ class TestV4DecayChains(unittest.TestCase):
         self.assertEqual(selection["Selection_Status"],"Resolved_1sigma")
         self.assertEqual(selection["Selected_Outcome"],"(77, 33)")
 
+    def test_8be_symmetric_alpha_split_is_terminal_not_single_daughter(self):
+        node,error=chains.state_outcome_to_node("TERMINAL:SYMMETRIC_ALPHA_SPLIT",8,4,active_isomers())
+        self.assertIsNone(node)
+        self.assertEqual(error,"TERMINAL_SYMMETRIC_ALPHA_SPLIT")
+
     def test_isomer_state_target_ambiguity_is_not_guessed(self):
         iso={(90,41):[
             {"A":90,"Z":41,"Isomer_Index":1},
