@@ -44,6 +44,36 @@ def tokenize(raw):
         else: tokens.append((t,"UNPARSED","",t))
     return tokens
 
+def parse_state_feeding(payload):
+    """Parse NUBASE daughter-state feeding split, if explicitly present."""
+    m=re.search(r"\[gs\s*=\s*("+NUM+r")\s*,\s*m\s*=\s*("+NUM+r")\s*\]",payload)
+    if not m:
+        return None
+    gs=float(m.group(1)); isomer=float(m.group(2))
+    if gs<0 or isomer<0 or gs>100 or isomer>100 or abs(gs+isomer-100)>0.1:
+        raise ValueError(f"Invalid daughter-state feeding split: {payload}")
+    return {"gs":gs,"m":isomer}
+
+def split_state_feeding(item):
+    """Expand a branch into its explicit ground/isomer daughter fractions."""
+    feeding=item.get("state_feeding")
+    if not feeding:
+        return [item]
+    result=[]
+    for state,pct in (("gs",feeding["gs"]),("m",feeding["m"])):
+        if pct<=0:
+            continue
+        share=pct/100.0
+        x=dict(item)
+        x["channel"]=item["channel"]+f" [{state}]"
+        x["outcome"]=f"STATE:{state.upper()}:{item['outcome']}"
+        x["reported_value"]=item["reported_value"]*share if item.get("operator")=="=" else None
+        x["lower"]=item["lower"]*share
+        x["upper"]=item["upper"]*share
+        x["state_feeding"]=None
+        result.append(x)
+    return result
+
 def parse_value(op,payload):
     if op in ("?","=?","UNPARSED"): return None
     clean=payload.split("[",1)[0].replace("#","").strip()
@@ -339,8 +369,9 @@ def main():
                 unparsed.append(ch)
                 channel_rows.append({**{k:r[k] for k in ("Nuclide","A","Z","Source_Line")},"Raw_Channel":ch,"Raw_Token":rawtok,"Channel_Class":classify_channel(ch),"Outcome":str(out),"Operator":op,"Qualifier":"unparsed","Reported_Value":"","Lower_Bound":"","Upper_Bound":"","Selection_Use":"review_required"})
                 continue
-            row={**{k:r[k] for k in ("Nuclide","A","Z","Source_Line")},"Raw_Channel":ch,"Raw_Token":rawtok,"Channel_Class":classify_channel(ch),"Outcome":str(out),"Operator":op,"Qualifier":val["qualifier"],"Reported_Value":val["reported_value"],"Lower_Bound":val["lower"],"Upper_Bound":val["upper"],"Selection_Use":"candidate"}
-            channel_rows.append(row); parsed.append({**val,"channel":ch,"outcome":out,"class":row["Channel_Class"]})
+            state_feeding=parse_state_feeding(payload)
+            row={**{k:r[k] for k in ("Nuclide","A","Z","Source_Line")},"Raw_Channel":ch,"Raw_Token":rawtok,"Channel_Class":classify_channel(ch),"Outcome":str(out),"Operator":op,"Qualifier":val["qualifier"],"Reported_Value":val["reported_value"],"Lower_Bound":val["lower"],"Upper_Bound":val["upper"],"GS_Feed_Percent":state_feeding["gs"] if state_feeding else "","Isomer_Feed_Percent":state_feeding["m"] if state_feeding else "","Selection_Use":"candidate"}
+            channel_rows.append(row); parsed.append({**val,"channel":ch,"outcome":out,"class":row["Channel_Class"],"state_feeding":state_feeding})
         blockers=[]
         if unknown: blockers.append("observed_unknown:"+",".join(sorted(set(unknown))))
         if unparsed: blockers.append("unparsed:"+",".join(sorted(set(unparsed))))
@@ -399,8 +430,9 @@ def main():
                             "Upper_Bound":residual["upper"],"Selection_Use":"derived_candidate"})
             else:
                 candidates.extend(primary_for_beta)
+        candidates=[y for x in candidates for y in split_state_feeding(x)]
         candidates=[x for x in candidates if (x["reported_value"] is not None and x["reported_value"]>0) or x["upper"]>0]
-        # Group by physical daughter while retaining source channels.
+        # Group by physical daughter/state while retaining source channels.
         groups=defaultdict(list)
         for x in candidates: groups[str(x["outcome"])].append(x)
         grouped=[]
@@ -419,6 +451,7 @@ def main():
         summaries.append({"Nuclide":r["Nuclide"],"A":r["A"],"Z":r["Z"],"Source_Line":r["Source_Line"],
             "Half_Life":r["Half_Life"],"Raw_Decay_Modes":r["Raw_Decay_Modes"],
             "Raw_Channel_Count":raw_n,"Delayed_Beta_Channel_Count":len(delayed),
+            "State_Feeding_Channel_Count":sum(1 for x in parsed if x.get("state_feeding")),
             "Unique_Quantified_Outcome_Count":len(groups),
             "Unique_Observed_Unknown_Outcome_Count":len({str(daughter(ch,r["A"],r["Z"])) for ch in unknown if daughter(ch,r["A"],r["Z"]) is not None}),
             "Expected_Unobserved_Channel_Count":len(unobserved),"Terminal_Channel_Count":sum(1 for x in parsed if str(x["outcome"]).startswith("TERMINAL:")),
@@ -453,6 +486,7 @@ def main():
         "unparsed_channel_count_total":sum(x["Unparsed_Channel_Count"] for x in summaries),
         "records_with_review_required":sum(x["Selection_Status"]=="Review_Required" for x in summaries),
         "records_with_delayed_beta":sum(x["Delayed_Beta_Channel_Count"]>0 for x in summaries),
+        "records_with_state_feeding":sum(x["State_Feeding_Channel_Count"]>0 for x in summaries),
         "records_with_beta_residual_review":sum("B-_residual:" in x["Blockers"] or "B+_residual:" in x["Blockers"] for x in summaries),
         "records_with_Bplus_EC_review":sum("Bplus_EC_eplus_relationship_review" in x["Blockers"] for x in summaries),
         "scope_note":"Channel-ledger and conservative branch-selection prototype. Quantified beta-delayed branches are subtracted from the appropriate B-/B+ parent intensity using NUBASE2020 section 2.5; beta-plus parent intensity may be aggregate B+, separate EC+B+, or measured EC/e+ components when the source supports that interpretation. Ambiguous component relations remain blocked. No decay chains are reconstructed.",
