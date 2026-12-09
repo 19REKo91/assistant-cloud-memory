@@ -81,6 +81,7 @@ def analyze(selection_rows, chain_rows, isomer_rows):
         status_counts[decision] += 1
         if winner:
             winner_qualifiers["approximate" if "approximate" in winner["qualifiers"] else "non_approximate"] += 1
+        unrankable_candidates = [item for item in json.loads(row["Candidate_Outcomes_JSON"]) if item.get("value") is None]
         details.append({
             "Node": node_name,
             "Source_Type": source_type,
@@ -93,7 +94,7 @@ def analyze(selection_rows, chain_rows, isomer_rows):
             "Nominal_Winner_Channels": ";".join(winner["channels"]) if winner else "",
             "Nominal_Winner_Reported_Value_Percent": winner["value"] if winner else "",
             "Nominal_Winner_Qualifiers": ";".join(winner["qualifiers"]) if winner else "",
-            "Unrankable_Candidates_JSON": (lambda items: json.dumps(items, ensure_ascii=False, separators=(",", ":")) if items else "")([item for item in json.loads(row["Candidate_Outcomes_JSON"]) if item.get("value") is None]),
+            "Unrankable_Candidates_JSON": json.dumps(unrankable_candidates, ensure_ascii=False, separators=(",", ":")) if unrankable_candidates else "",
             "Runner_Up_Outcome": runner["outcome"] if runner else "",
             "Runner_Up_Reported_Value_Percent": runner["value"] if runner else "",
             "Nominal_Gap_Percentage_Points": (winner["value"] - runner["value"]) if winner and runner else "",
