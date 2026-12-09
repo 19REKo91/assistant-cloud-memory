@@ -239,9 +239,19 @@ def parse_record(rec):
         else:
             adjusted.append(base)
 
-    # Retain positive, quantified daughter/terminal outcomes only.
-    positive=[x for x in adjusted if x["v"]>0 and x["outcome"] is not None]
+    # Unknown primary beta intensity makes delayed subchannels ambiguous.
+    for prefix in ("B-","B+"):
+        if prefix in unknown:
+            adjusted=[x for x in adjusted if not (x["channel"].startswith(prefix) and x["channel"]!=prefix)]
+
+    # A >0 lower-bound channel is a real interval even when its lower
+    # representative is zero.
+    positive=[x for x in adjusted if (x["v"]>0 or (x["bound"] and x["hi"]>0)) and x["outcome"] is not None]
     grouped=combine(positive)
+    for g in grouped:
+        g["v"]=min(100.0,max(0.0,g["v"]))
+        g["lo"]=min(100.0,max(0.0,g["lo"]))
+        g["hi"]=min(100.0,max(0.0,g["hi"]))
     grouped.sort(key=lambda x:(-x["v"],str(x["outcome"])))
     blockers=[]
     if unknown:
@@ -255,6 +265,9 @@ def parse_record(rec):
                 blockers.append("unknown_intensity:"+c)
     if unparsed:
         blockers.extend("unparsed_mode:"+c for c in unparsed)
+    for prefix in ("B-","B+"):
+        if prefix in unknown and any(x["channel"].startswith(prefix) and x["channel"]!=prefix for x in parsed):
+            blockers.append("unknown_intensity:"+prefix)
 
     result={
         "Nuclide":rec["name"],"A":rec["A"],"Z":rec["Z"],
@@ -263,7 +276,7 @@ def parse_record(rec):
         "Selected_Outcome":"","Selected_Percent":"","Selected_Lower_1sigma":"",
         "Selected_Upper_1sigma":"","Outcome_Count":len(grouped),
         "Blockers":"|".join(sorted(set(blockers))),
-        "Flags":"|".join(x for x in ["missing_uncertainty","bound","expected_unobserved","observed_unknown","approximate","Bplus_components_are_breakdown","zero_branch"] if x in flags),
+        "Flags":"|".join(x for x in ["IS","missing_uncertainty","bound","observed_unknown","expected_unobserved","approximate","Bplus_components_are_breakdown","zero_branch"] if x in flags),
     }
     if not grouped:
         result["Selection_Status"]="No_Quantified_Outcome"
