@@ -385,20 +385,62 @@ def main():
         if diffs:
             mismatches.append({"Nuclide":row["Nuclide"],"columns":diffs,
                 "old":{c:oldrow[c] for c in diffs},"new":{c:row[c] for c in diffs}})
+    new_by_name={r["Nuclide"]:r for r in new_rows}
+    anchors={
+        "8Li":("4,2",100.0,None),
+        "8B":("4,2",100.0,None),
+        "9C":("9,5",54.1,None),
+        "11Li":("10,4",86.3,None),
+        "256Fm":("TERM:SF",91.9,"Dominant_Resolved_1sigma"),
+        "261Rf":("TERM:SF",82.0,"Dominant_Resolved_1sigma"),
+        "262Db":("",None,"Unresolved_Overlapping_Intervals"),
+        "263Db":("",None,"Unresolved_Overlapping_Intervals"),
+        "41Si":("40,15",55.0,"Dominant_Bound_Resolved"),
+        "68Fe":("",None,"Unresolved_Overlapping_Intervals"),
+        "24Ne":("",None,"No_Quantified_Outcome"),
+        "77Ga":("",None,"No_Quantified_Outcome"),
+        "140Tb":("140,64",99.74,None),
+        "228Np":("228,92",58.988,None),
+        "188Bi":("",None,"Unresolved_Blocking_Channel"),
+        "192At":("",None,"Unresolved_Blocking_Channel"),
+        "196At":("",None,"Unresolved_Blocking_Channel"),
+        "232Pu":("",None,"Unresolved_Blocking_Channel"),
+    }
+    anchor_errors=[]
+    for name,(expected_outcome,expected_percent,expected_status) in anchors.items():
+        row=new_by_name.get(name)
+        if row is None:
+            anchor_errors.append(f"{name}: missing from reparse")
+            continue
+        if row["Selected_Outcome"]!=expected_outcome:
+            anchor_errors.append(f"{name}: outcome {row['Selected_Outcome']} != {expected_outcome}")
+        if expected_percent is not None and not close(row["Selected_Percent"],expected_percent):
+            anchor_errors.append(f"{name}: percent {row['Selected_Percent']} != {expected_percent}")
+        if expected_status and row["Selection_Status"]!=expected_status:
+            anchor_errors.append(f"{name}: status {row['Selection_Status']} != {expected_status}")
+    mismatch_cols=Counter(col for m in mismatches for col in m["columns"])
+    selected_outcome_mismatch_rows=sum(1 for m in mismatches if "Selected_Outcome" in m["columns"])
+    selected_percent_mismatch_rows=sum(1 for m in mismatches if "Selected_Percent" in m["columns"])
     report={
         "source_records":source_count,"unstable_ground_state_records":len(records),
         "old_branch_rows":len(old_rows),"newly_parsed_rows":len(new_rows),
         "status_counts":dict(sorted(status_counts.items())),
         "mismatch_rows":len(mismatches),"missing_old_keys":missing,
-        "extra_new_keys":extra,"mismatch_column_counts":dict(Counter(
-            c for m in mismatches for c in m["columns"])),
+        "extra_new_keys":extra,"mismatch_column_counts":dict(mismatch_cols),
+        "selected_outcome_mismatch_rows":selected_outcome_mismatch_rows,
+        "selected_outcome_match_rows":len(new_rows)-selected_outcome_mismatch_rows,
+        "selected_percent_mismatch_rows":selected_percent_mismatch_rows,
+        "selected_percent_match_rows":len(new_rows)-selected_percent_mismatch_rows,
+        "anchor_case_count":len(anchors),
+        "anchor_case_errors":anchor_errors,
         "unparsed_channel_names":dict(sorted(unparsed_channels.items())),
         "observed_unknown_channel_names":dict(sorted(unknown_channels.items())),
         "mismatch_examples":mismatches[:150],
         "selection_differences":[m for m in mismatches if any(
             col in m["columns"] for col in
             ["Selected_Outcome","Selected_Percent","Selected_Lower_1sigma","Selected_Upper_1sigma","Outcome_Count"])],
-        "all_rows_match":not mismatches and not missing and not extra
+        "all_rows_match":not mismatches and not missing and not extra,
+        "all_anchor_cases_passed":not anchor_errors
     }
     out=root/"outputs/branch_selection_reproduction_v3.json"
     out.write_text(json.dumps(report,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
