@@ -95,8 +95,8 @@ class TestNubaseV4(unittest.TestCase):
 
     def test_incomplete_bplus_components_require_review(self):
         parsed=[
-            {**V4.parse_value("=","100"),"channel":"B+"},
-            {**V4.parse_value("=","100"),"channel":"EC"},
+            {**V4.parse_value("=","39"),"channel":"B+"},
+            {**V4.parse_value("=","20"),"channel":"EC"},
         ]
         self.assertEqual(V4.resolve_bplus_components(parsed),(set(),"ambiguous_Bplus_and_EC_without_eplus","review"))
 
