@@ -108,6 +108,15 @@ class TestNubaseV4(unittest.TestCase):
                            "class":V4.classify_channel(channel)})
         self.assertEqual(V4.resolve_bplus_components(parsed),(set(),None,"separate_EC_and_positron"))
 
+    def test_164tm_bplus_is_aggregate_of_ec_and_positron(self):
+        record=find_ground_state("164Tm")
+        parsed=[]
+        for channel,operator,payload,_ in V4.tokenize(record["Raw_Decay_Modes"]):
+            parsed.append({**V4.parse_value(operator,payload),"channel":channel,
+                           "class":V4.classify_channel(channel)})
+        self.assertEqual(V4.resolve_bplus_components(parsed),
+                         ({"EC","e+"},None,"aggregate_with_measured_components"))
+
     def test_missing_primary_beta_blocks_residual(self):
         residual,error=V4.derive_primary_residual([],[{"reported_value":20,"lower":20,"upper":20,"channel":"B-n"}],"B-",(10,5))
         self.assertIsNone(residual)
