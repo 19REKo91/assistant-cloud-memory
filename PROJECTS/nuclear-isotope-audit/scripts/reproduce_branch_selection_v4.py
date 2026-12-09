@@ -243,7 +243,7 @@ def main():
     invalid_daughters=[]
     for row in channel_rows:
         outcome=row["Outcome"]
-        m=re.fullmatch(r"\\((\\d+), (\\d+)\\)",outcome)
+        m=re.fullmatch(r"\((\d+), (\d+)\)",outcome)
         if m:
             da,dz=int(m.group(1)),int(m.group(2))
             if da<=0 or dz<0 or dz>da:
