@@ -51,6 +51,11 @@ class TestNubaseV4(unittest.TestCase):
     def test_fission_is_terminal_not_single_daughter(self):
         self.assertEqual(V4.daughter("SF", 256, 100), "TERMINAL:SF")
 
+    def test_beta_delayed_fission_remains_in_beta_accounting(self):
+        self.assertEqual(V4.classify_channel("B-SF"), "delayed_beta_minus")
+        self.assertEqual(V4.classify_channel("B+SF"), "delayed_beta_plus")
+        self.assertEqual(V4.daughter("B-SF", 278, 110), "TERMINAL:SF")
+
     def test_observed_unknown_is_distinct_from_unobserved(self):
         observed = V4.tokenize("B-=100;A=?")
         unobserved = V4.tokenize("B-=100;A ?")
