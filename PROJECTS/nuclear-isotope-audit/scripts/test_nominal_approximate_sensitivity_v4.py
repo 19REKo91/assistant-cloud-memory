@@ -4,10 +4,10 @@ from nominal_approximate_sensitivity_v4 import rank_nominal_candidates, analyze
 
 
 class NominalSensitivityTests(unittest.TestCase):
-    def row(self, candidates):
+    def row(self, candidates, node="X-10"):
         import json
         return {
-            "Nuclide": "X-10", "A": "10", "Z": "5", "Source_Line": "1",
+            "Nuclide": "X-10", "Node": node, "A": "10", "Z": "5", "Source_Line": "1",
             "Selection_Status": "Unresolved_Approximate_Competition",
             "Candidate_Outcomes_JSON": json.dumps(candidates)
         }
@@ -39,21 +39,42 @@ class NominalSensitivityTests(unittest.TestCase):
         self.assertIsNone(winner)
         self.assertEqual(status, "NO_NUMERIC_NOMINAL_VALUE")
 
-    def test_only_approximate_competition_rows_are_included(self):
-        selection = [
-            self.row([
-                {"outcome": "a", "value": 80.0, "channels": ["A"], "qualifiers": ["approximate"]},
-                {"outcome": "b", "value": 20.0, "channels": ["B"], "qualifiers": ["point"]}
-            ])
+    def test_isomer_approximate_stop_is_included(self):
+        ground = self.row([
+            {"outcome": "a", "value": 80.0, "channels": ["A"], "qualifiers": ["approximate"]},
+            {"outcome": "b", "value": 20.0, "channels": ["B"], "qualifiers": ["point"]}
+        ])
+        isomer = self.row([
+            {"outcome": "gs", "value": 100.0, "channels": ["IT"], "qualifiers": ["approximate"]},
+            {"outcome": "beta", "value": 0.05, "channels": ["B-"], "qualifiers": ["point"]}
+        ], node="X-10#i1")
+        chains = [
+            {"Terminal_Status": "UNRESOLVED_SELECTION",
+             "Stop_Selection_Status": "Unresolved_Approximate_Competition",
+             "End_Nuclide": "X-10"},
+            {"Terminal_Status": "UNRESOLVED_SELECTION",
+             "Stop_Selection_Status": "Unresolved_Approximate_Competition",
+             "End_Nuclide": "X-10#i1"}
         ]
+        details, report = analyze([ground], chains, [isomer])
+        self.assertEqual(len(details), 2)
+        self.assertEqual(report["chain_starts_represented_by_approximate_nodes"], 2)
+        self.assertEqual(report["unmapped_approximate_stop_nodes"], [])
+        self.assertEqual(report["chain_starts_at_nodes_with_unique_nominal_maximum"], 2)
+
+    def test_only_approximate_competition_rows_are_included(self):
+        selection = [self.row([
+            {"outcome": "a", "value": 80.0, "channels": ["A"], "qualifiers": ["approximate"]},
+            {"outcome": "b", "value": 20.0, "channels": ["B"], "qualifiers": ["point"]}
+        ])]
         chains = [{
             "Terminal_Status": "UNRESOLVED_SELECTION",
             "Stop_Selection_Status": "Unresolved_Approximate_Competition",
             "End_Nuclide": "X-10"
         }]
-        details, report = analyze(selection, chains)
+        details, report = analyze(selection, chains, [])
         self.assertEqual(len(details), 1)
-        self.assertEqual(report["chain_starts_at_nuclides_with_unique_nominal_maximum"], 1)
+        self.assertEqual(report["chain_starts_at_nodes_with_unique_nominal_maximum"], 1)
 
 
 if __name__ == "__main__":
