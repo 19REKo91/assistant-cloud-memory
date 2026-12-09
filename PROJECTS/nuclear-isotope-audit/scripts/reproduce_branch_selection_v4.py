@@ -121,6 +121,27 @@ def interval_compare(winner, other):
     # A strict interval separation is needed for a resolved ranking.
     return winner["lower"] > other["upper"] + TOL
 
+def resolve_bplus_components(parsed, rounding_tolerance=0.1):
+    """Recognize B+ as the aggregate EC+e+ value only when both measured
+    components are present and their intervals are compatible with B+.
+    Returns the component channel names to exclude from candidate summation.
+    """
+    total=[x for x in parsed if x["channel"]=="B+"]
+    ec=[x for x in parsed if x["channel"]=="EC"]
+    positron=[x for x in parsed if x["channel"]=="e+"]
+    if not total or not (ec or positron):
+        return set(), None
+    if len(total)!=1 or len(ec)!=1 or len(positron)!=1:
+        return set(), "missing_or_duplicate_component"
+    parts=[total[0],ec[0],positron[0]]
+    if any(x.get("operator")!="=" for x in parts):
+        return set(), "components_not_reported_as_numeric_values"
+    component_lower=ec[0]["lower"]+positron[0]["lower"]
+    component_upper=ec[0]["upper"]+positron[0]["upper"]
+    if component_upper+rounding_tolerance<total[0]["lower"] or total[0]["upper"]+rounding_tolerance<component_lower:
+        return set(), "component_sum_inconsistent_with_Bplus"
+    return {"EC","e+"}, None
+
 def derive_primary_residual(primary, delayed, parent_channel, parent_outcome):
     """Subtract quantified beta-delayed branches from the primary beta branch.
 
@@ -232,11 +253,18 @@ def main():
         if unknown: blockers.append("observed_unknown:"+",".join(sorted(set(unknown))))
         if unparsed: blockers.append("unparsed:"+",".join(sorted(set(unparsed))))
         delayed=[x for x in parsed if x["class"].startswith("delayed_")]
+        bplus_component_channels,bplus_component_error=resolve_bplus_components(parsed)
+        if bplus_component_error:
+            blockers.append("Bplus_EC_eplus_relationship_review:"+bplus_component_error)
+        elif bplus_component_channels:
+            for row in channel_rows:
+                if row["Source_Line"]==r["Source_Line"] and row["Raw_Channel"] in bplus_component_channels:
+                    row["Selection_Use"]="component_of_Bplus"
         # Keep non-beta primary channels and delayed-beta branches as
         # independently traceable outcomes. Replace each aggregate B-/B+
         # channel by its residual direct-beta branch when delayed branches
         # are quantified, following the NUBASE2020 section 2.5 relation.
-        candidates=[x for x in parsed if x not in delayed and x["channel"] not in ("B-","B+")]
+        candidates=[x for x in parsed if x not in delayed and x["channel"] not in ("B-","B+") and x["channel"] not in bplus_component_channels]
         candidates.extend(delayed)
         for beta_channel in ("B-","B+"):
             delayed_for_beta=[x for x in delayed if x["channel"].startswith(beta_channel)]
@@ -274,9 +302,6 @@ def main():
                 "channel_count":len(items),
                 "classes":[x["class"] for x in items]})
         grouped.sort(key=lambda x:x["outcome"])
-        # B+ and EC/e+ decomposition is not inferred in this conservative pass.
-        if any(x["channel"]=="B+" for x in parsed) and any(x["channel"] in ("EC","e+") for x in parsed):
-            blockers.append("Bplus_EC_eplus_relationship_review")
         status,selected=select_outcome(grouped,blockers)
         status_counts[status]+=1
         raw_n=sum(1 for _ in tokenize(r["Raw_Decay_Modes"]))
