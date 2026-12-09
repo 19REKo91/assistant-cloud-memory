@@ -57,5 +57,10 @@ class TestNubaseV4(unittest.TestCase):
         self.assertEqual(observed[1][1], "=?")
         self.assertEqual(unobserved[1][1], "?")
 
+    def test_compound_unobserved_pd90_not_silently_split(self):
+        tokens = V4.tokenize("B+ ?; B+p ? 2p ?")
+        self.assertEqual(tokens[0][0:3], ("B+", "?", ""))
+        self.assertEqual(tokens[1][1], "UNPARSED")
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
