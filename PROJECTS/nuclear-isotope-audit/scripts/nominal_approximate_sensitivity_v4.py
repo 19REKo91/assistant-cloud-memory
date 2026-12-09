@@ -93,7 +93,7 @@ def analyze(selection_rows, chain_rows, isomer_rows):
             "Nominal_Winner_Channels": ";".join(winner["channels"]) if winner else "",
             "Nominal_Winner_Reported_Value_Percent": winner["value"] if winner else "",
             "Nominal_Winner_Qualifiers": ";".join(winner["qualifiers"]) if winner else "",
-            "Unrankable_Candidates_JSON": json.dumps([item for item in json.loads(row["Candidate_Outcomes_JSON"]) if item.get("value") is None], ensure_ascii=False, separators=(",", ":")),
+            "Unrankable_Candidates_JSON": (lambda items: json.dumps(items, ensure_ascii=False, separators=(",", ":")) if items else "")([item for item in json.loads(row["Candidate_Outcomes_JSON"]) if item.get("value") is None]),
             "Runner_Up_Outcome": runner["outcome"] if runner else "",
             "Runner_Up_Reported_Value_Percent": runner["value"] if runner else "",
             "Nominal_Gap_Percentage_Points": (winner["value"] - runner["value"]) if winner and runner else "",
