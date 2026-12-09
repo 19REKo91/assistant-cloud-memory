@@ -107,6 +107,18 @@ class TestNubaseV4(unittest.TestCase):
         ]
         self.assertEqual(V4.resolve_bplus_components(parsed),(set(),None,"no_aggregate_component_overlap"))
 
+    def test_full_bplus_aggregate_with_single_component_records(self):
+        expected={"117I":{"e+"},"140Tb":{"EC"},"142Sm":{"e+"},"190Ir":{"e+"}}
+        for name,components in expected.items():
+            record=find_ground_state(name)
+            parsed=[]
+            for channel,operator,payload,_ in V4.tokenize(record["Raw_Decay_Modes"]):
+                if operator not in ("?","=?","UNPARSED"):
+                    parsed.append({**V4.parse_value(operator,payload),"channel":channel,
+                                   "class":V4.classify_channel(channel)})
+            self.assertEqual(V4.resolve_bplus_components(parsed),
+                             (components,None,"aggregate_with_measured_components"),msg=name)
+
     def test_164ho_ec_and_bplus_are_separate_primary_components(self):
         record=find_ground_state("164Ho")
         parsed=[]
@@ -175,13 +187,11 @@ class TestNubaseV4(unittest.TestCase):
                 if result==({"EC","e+"},None,"aggregate_with_measured_components"):
                     valid+=1
                 else:
-                    self.assertEqual(result[1],"components_not_reported_as_numeric_values",
-                                     msg=f"{record['Nuclide']}: {result}")
-                    review.append(record["Nuclide"])
+                    review.append((record["Nuclide"],result))
                 count+=1
         self.assertEqual(count,20)
-        self.assertEqual(valid,19)
-        self.assertEqual(review,["168Hf"])
+        self.assertEqual(valid,20)
+        self.assertEqual(review,[])
 
 
     def test_missing_primary_beta_blocks_residual(self):
