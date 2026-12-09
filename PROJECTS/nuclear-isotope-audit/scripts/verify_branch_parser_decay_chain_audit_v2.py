@@ -56,11 +56,13 @@ def parse_number(value: str) -> float:
 def parse_nubase(path: Path):
     records = []
     by_name = {}
+    source_record_count = 0
     with path.open("r", encoding="utf-8") as f:
         for line_number, line in enumerate(f, start=1):
             match = re.match(r"^(\d{3})\s+(\d{4})\s+(\S+)", line)
             if not match:
                 continue
+            source_record_count += 1
             mass_number = int(match.group(1))
             zzi = match.group(2)
             z = int(zzi[:3])
