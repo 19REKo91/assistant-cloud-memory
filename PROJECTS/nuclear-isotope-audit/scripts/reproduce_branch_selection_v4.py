@@ -480,8 +480,18 @@ def main():
             da,dz=int(m.group(1)),int(m.group(2))
             if da<=0 or dz<0 or dz>da:
                 invalid_daughters.append((row["Nuclide"],row["Raw_Channel"],outcome))
+    invalid_state_outcomes=[]
+    for summary in summaries:
+        for candidate in json.loads(summary["Candidate_Outcomes_JSON"]):
+            m=re.fullmatch(r"STATE:(GS|M):\((\d+), (\d+)\)",candidate["outcome"])
+            if m:
+                da,dz=int(m.group(2)),int(m.group(3))
+                if da<=0 or dz<0 or dz>da:
+                    invalid_state_outcomes.append((summary["Nuclide"],candidate["outcome"]))
     if invalid_daughters:
         raise SystemExit(f"Physically invalid daughter A/Z mappings: {invalid_daughters[:10]}")
+    if invalid_state_outcomes:
+        raise SystemExit(f"Physically invalid state-specific daughter A/Z mappings: {invalid_state_outcomes[:10]}")
     report={"source_records":source_count,"unstable_ground_state_records":len(records),
         "parsed_channel_rows":len(channel_rows),"raw_channel_rows":raw_channel_rows,
         "derived_residual_rows":len(channel_rows)-raw_channel_rows,"summary_rows":len(summaries),
@@ -493,7 +503,7 @@ def main():
         "records_with_state_feeding":sum(x["State_Feeding_Channel_Count"]>0 for x in summaries),
         "records_with_beta_residual_review":sum("B-_residual:" in x["Blockers"] or "B+_residual:" in x["Blockers"] for x in summaries),
         "records_with_Bplus_EC_review":sum("Bplus_EC_eplus_relationship_review" in x["Blockers"] for x in summaries),
-        "scope_note":"Channel-ledger and conservative branch-selection prototype. Quantified beta-delayed branches are subtracted from the appropriate B-/B+ parent intensity using NUBASE2020 section 2.5; beta-plus parent intensity may be aggregate B+, separate EC+B+, or measured EC/e+ components when the source supports that interpretation. Ambiguous component relations remain blocked. No decay chains are reconstructed.",
+        "scope_note":"Channel-ledger and conservative branch-selection prototype. Quantified beta-delayed branches are subtracted from the appropriate B-/B+ parent intensity using NUBASE2020 section 2.5; beta-plus parent intensity may be aggregate B+, separate EC+B+, or measured EC/e+ components when the source supports that interpretation. Explicit gs/m daughter feeding splits are kept as distinct outcomes. Ambiguous component relations remain blocked. No decay chains are reconstructed.",
         "outputs":["branch_channels_v4.csv","branch_selection_v4.csv"]}
     (outdir/"branch_selection_v4_summary.json").write_text(json.dumps(report,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
     print(json.dumps(report,ensure_ascii=False,indent=2))
