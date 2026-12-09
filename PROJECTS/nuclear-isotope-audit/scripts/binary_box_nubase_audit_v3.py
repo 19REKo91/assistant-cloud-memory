@@ -59,7 +59,7 @@ def number(raw):
 
 
 def box_position(mass):
-    n = math.floor(math.log(mass / B, 2))
+    n = math.floor(math.log2(mass / B))
     low = B * (2 ** n)
     high = 2.0 * low
     if not (low <= mass < high):
@@ -207,6 +207,15 @@ def load_selection():
     return list(csv.DictReader(text.splitlines()))
 
 
+def self_test():
+    n, low, high, p = box_position(B * (2 ** 11))
+    assert n == 11 and abs(p) < 1e-10
+    n2, _, _, _ = box_position(B * (2 ** 12))
+    assert n2 == 12
+    seconds, status, _ = half_life("609.8", "s")
+    assert seconds == 609.8 and status == "NUMERIC_REPORTED"
+
+
 def calculate_cz(rows):
     valid = [r for r in rows if isinstance(r.get("Atomic_Mass_u"), (int, float))]
     if not valid:
@@ -217,6 +226,7 @@ def calculate_cz(rows):
 
 
 def run():
+    self_test()
     if not os.path.isfile(INPUT_FILE):
         raise FileNotFoundError("NUBASE file not found: " + INPUT_FILE)
     os.makedirs(OUTPUT_DIR, exist_ok=True)
@@ -332,6 +342,11 @@ def run():
     write_csv(os.path.join(OUTPUT_DIR, "nubase_non_ground_states_v3.csv"), non_ground, COLUMNS)
     write_csv(os.path.join(OUTPUT_DIR, "nubase_rejected_records_v3.csv"),
               rejected, ["Source_Line","Reason","Raw_Line"])
+    write_csv(
+        os.path.join(OUTPUT_DIR, "nubase_duplicate_ground_state_keys_v3.csv"),
+        [{"Z":z, "A":a} for z, a in sorted(duplicate_ground_keys)],
+        ["Z", "A"]
+    )
     write_csv(os.path.join(OUTPUT_DIR, "copper_ground_states_v3.csv"), copper, COLUMNS)
     write_csv(os.path.join(OUTPUT_DIR, "copper_isotope_counts_by_box_v3.csv"),
               copper_summary, [
