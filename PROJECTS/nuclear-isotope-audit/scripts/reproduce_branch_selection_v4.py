@@ -1,0 +1,223 @@
+#!/usr/bin/env python3
+"""Conservative NUBASE2020 channel-ledger and branch-selection audit v4.
+
+This is a new, non-destructive parser. It does not overwrite v2/v3 products.
+It emits a raw-channel ledger and per-nuclide selection summary. Chain
+reconstruction is intentionally a separate stage and is not performed here.
+"""
+from __future__ import annotations
+import csv, json, math, re, sys
+from collections import Counter, defaultdict
+from pathlib import Path
+
+ELEMENTS = ["","H","He","Li","Be","B","C","N","O","F","Ne","Na","Mg","Al","Si","P","S","Cl","Ar","K","Ca","Sc","Ti","V","Cr","Mn","Fe","Co","Ni","Cu","Zn","Ga","Ge","As","Se","Br","Kr","Rb","Sr","Y","Zr","Nb","Mo","Tc","Ru","Rh","Pd","Ag","Cd","In","Sn","Sb","Te","I","Xe","Cs","Ba","La","Ce","Pr","Nd","Pm","Sm","Eu","Gd","Tb","Dy","Ho","Er","Tm","Yb","Lu","Hf","Ta","W","Re","Os","Ir","Pt","Au","Hg","Tl","Pb","Bi","Po","At","Rn","Fr","Ra","Ac","Th","Pa","U","Np","Pu","Am","Cm","Bk","Cf","Es","Fm","Md","No","Lr","Rf","Db","Sg","Bh","Hs","Mt","Ds","Rg","Cn","Nh","Fl","Mc","Lv","Ts","Og"]
+Z_BY_SYMBOL={s:z for z,s in enumerate(ELEMENTS) if s}
+NUM=r"[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?"
+TOL=1e-9
+
+def fixed_record(line, line_no):
+    if not re.match(r"^\d{3}\s+\d{4}\s+\S+",line): return None
+    a=int(line[0:3]); zzi=line[4:8]; z,isomer=int(zzi[:3]),int(zzi[3])
+    if isomer != 0: return None
+    name=line[11:16].strip()
+    hl=line[69:78].strip() if len(line)>=78 else ""
+    raw=line[119:209].strip() if len(line)>119 else ""
+    return {"A":a,"Z":z,"Nuclide":name,"Source_Line":line_no,"Half_Life":hl,"Raw_Decay_Modes":raw,"Stable":hl=="stbl"}
+
+def tokenize(raw):
+    tokens=[]
+    for raw_token in raw.split(";"):
+        t=raw_token.strip()
+        if not t or t.startswith("IS="): continue
+        m=re.match(r"^(.*?)([=<>~])\s*(.*)$",t)
+        if m:
+            ch,op,payload=m.group(1).strip(),m.group(2),m.group(3).strip()
+            if payload=="?": op="=?"
+            tokens.append((ch,op,payload,t)); continue
+        m=re.match(r"^(.*?)\s+\?$",t)
+        if m: tokens.append((m.group(1).strip(),"?","",t))
+        else: tokens.append((t,"UNPARSED","",t))
+    return tokens
+
+def parse_value(op,payload):
+    if op in ("?","=?","UNPARSED"): return None
+    clean=payload.split("[",1)[0].replace("#","").strip()
+    m=re.match(rf"^({NUM})(.*)$",clean)
+    if not m: return None
+    v=float(m.group(1)); rest=m.group(2).strip()
+    unc=None
+    if rest:
+        asym=re.match(rf"^\+({NUM})-({NUM})$",rest)
+        if asym:
+            unc=(float(asym.group(2)),float(asym.group(1)))
+        else:
+            um=re.fullmatch(NUM,rest)
+            if um:
+                errtxt=um.group(0); err=abs(float(errtxt))
+                if re.fullmatch(r"\d+",errtxt):
+                    vm=re.match(r"^([+-]?(?:\d+(?:\.\d*)?|\.\d+))(?:[eE]([+-]?\d+))?$",m.group(1))
+                    mant=vm.group(1) if vm else m.group(1)
+                    exp=int(vm.group(2) or 0) if vm else 0
+                    decimals=len(mant.split(".",1)[1]) if "." in mant else 0
+                    err*=10.0**(exp-decimals)
+                unc=(err,err)
+    lo=v-(unc[0] if unc else 0.0); hi=v+(unc[1] if unc else 0.0)
+    if op=="<": lo,hi=0.0,v
+    elif op==">": lo,hi=v,100.0
+    lo=max(0.0,lo); hi=min(100.0,hi)
+    return {"reported_value":v,"uncertainty_minus":unc[0] if unc else None,
+            "uncertainty_plus":unc[1] if unc else None,"lower":lo,"upper":hi,
+            "operator":op,"qualifier":"approximate" if op=="~" else ("upper_limit" if op=="<" else ("lower_limit" if op==">" else "point")),
+            "has_reported_uncertainty":unc is not None}
+
+def particle_delta(p):
+    fixed={"A":(4,2),"n":(1,0),"p":(1,1),"d":(2,1),"t":(3,1),"3He":(3,2),"3H":(3,1)}
+    if p in fixed:return fixed[p]
+    m=re.fullmatch(r"(\d+)(n|p)",p)
+    if m:
+        k=int(m.group(1));return (k,0 if m.group(2)=="n" else k)
+    m=re.fullmatch(r"(\d+)([A-Z][a-z]?)",p)
+    if m and m.group(2) in Z_BY_SYMBOL:return int(m.group(1)),Z_BY_SYMBOL[m.group(2)]
+    return None
+
+def daughter(channel,a,z):
+    if channel=="SF" or channel in ("B-SF","B+SF"): return "TERMINAL:SF"
+    if channel=="B-": return (a,z+1)
+    if channel in ("B+","EC","e+","EC+B+"): return (a,z-1)
+    if channel=="2B-": return (a,z+2)
+    if channel=="2B+": return (a,z-2)
+    if channel.startswith("B-") and channel!="B-SF":
+        p=channel[2:]; d=particle_delta(p)
+        if d:return (a-d[0],z+1-d[1])
+    if channel.startswith("B+") and channel!="B+SF":
+        p=channel[2:]; d=particle_delta(p)
+        if p=="pA":return (a-5,z-4)
+        if d:return (a-d[0],z-1-d[1])
+    d=particle_delta(channel)
+    if d:return (a-d[0],z-d[1])
+    if "+" in channel:
+        return "TERMINAL:CLUSTER:"+channel
+    return None
+
+def classify_channel(ch):
+    if ch in ("SF","B-SF","B+SF"): return "terminal_fission"
+    if ch.startswith("B-") and ch!="B-": return "delayed_beta_minus"
+    if ch.startswith("B+") and ch!="B+": return "delayed_beta_plus"
+    if ch in ("B-","B+","EC","e+","EC+B+","2B-","2B+"): return "primary_beta_or_capture"
+    if ch=="A": return "alpha"
+    if particle_delta(ch): return "particle_emission"
+    if "+" in ch:return "terminal_or_cluster"
+    return "unclassified"
+
+def interval_compare(winner, other):
+    # A strict interval separation is needed for a resolved ranking.
+    return winner["lower"] > other["upper"] + TOL
+
+def main():
+    root=Path(__file__).resolve().parents[1]
+    src=root/"data/raw/nubase_4.mas20.txt"
+    outdir=root/"outputs"
+    if not src.exists(): raise SystemExit("Missing raw NUBASE2020 source")
+    records=[]; source_count=0
+    for no,line in enumerate(src.read_text(encoding="utf-8").splitlines(),1):
+        if re.match(r"^\d{3}\s+\d{4}\s+\S+",line):source_count+=1
+        r=fixed_record(line,no)
+        if r and not r["Stable"]:records.append(r)
+
+    channel_rows=[]; summaries=[]; status_counts=Counter(); raw_count=Counter()
+    for r in records:
+        parsed=[]; unknown=[]; unobserved=[]; unparsed=[]; flags=[]
+        for ch,op,payload,rawtok in tokenize(r["Raw_Decay_Modes"]):
+            if op=="?":
+                unobserved.append(ch)
+                channel_rows.append({**{k:r[k] for k in ("Nuclide","A","Z","Source_Line")},"Raw_Channel":ch,"Raw_Token":rawtok,"Channel_Class":classify_channel(ch),"Outcome":str(daughter(ch,r["A"],r["Z"])),"Operator":"?","Qualifier":"expected_unobserved","Reported_Value":"","Lower_Bound":"","Upper_Bound":"","Selection_Use":"not_quantified"})
+                continue
+            if op=="=?":
+                unknown.append(ch)
+                channel_rows.append({**{k:r[k] for k in ("Nuclide","A","Z","Source_Line")},"Raw_Channel":ch,"Raw_Token":rawtok,"Channel_Class":classify_channel(ch),"Outcome":str(daughter(ch,r["A"],r["Z"])),"Operator":"=?","Qualifier":"observed_unknown","Reported_Value":"","Lower_Bound":"","Upper_Bound":"","Selection_Use":"blocking_if_daughter_identified"})
+                continue
+            val=parse_value(op,payload)
+            out=daughter(ch,r["A"],r["Z"])
+            if op=="UNPARSED" or val is None or out is None:
+                unparsed.append(ch)
+                channel_rows.append({**{k:r[k] for k in ("Nuclide","A","Z","Source_Line")},"Raw_Channel":ch,"Raw_Token":rawtok,"Channel_Class":classify_channel(ch),"Outcome":str(out),"Operator":op,"Qualifier":"unparsed","Reported_Value":"","Lower_Bound":"","Upper_Bound":"","Selection_Use":"review_required"})
+                continue
+            row={**{k:r[k] for k in ("Nuclide","A","Z","Source_Line")},"Raw_Channel":ch,"Raw_Token":rawtok,"Channel_Class":classify_channel(ch),"Outcome":str(out),"Operator":op,"Qualifier":val["qualifier"],"Reported_Value":val["reported_value"],"Lower_Bound":val["lower"],"Upper_Bound":val["upper"],"Selection_Use":"candidate"}
+            channel_rows.append(row); parsed.append({**val,"channel":ch,"outcome":out,"class":row["Channel_Class"]})
+        # Conservative first pass: do not subtract delayed channels or collapse
+        # EC/e+ into B+ until the source's component relationships are verified.
+        # These records are held for review instead of silently double-counted.
+        blockers=[]
+        if unknown: blockers.append("observed_unknown:"+",".join(sorted(set(unknown))))
+        if unparsed: blockers.append("unparsed:"+",".join(sorted(set(unparsed))))
+        delayed=[x for x in parsed if x["class"].startswith("delayed_")]
+        primary=[x for x in parsed if x not in delayed]
+        candidates=[x for x in primary if x["reported_value"]>0 or x["upper"]>0]
+        # Group by physical daughter while retaining source channels.
+        groups=defaultdict(list)
+        for x in candidates: groups[str(x["outcome"])].append(x)
+        grouped=[]
+        for key,items in groups.items():
+            grouped.append({"outcome":key,"channels":[x["channel"] for x in items],
+                "value":sum(x["reported_value"] for x in items),
+                "lower":sum(x["lower"] for x in items),"upper":min(100.0,sum(x["upper"] for x in items)),
+                "qualifiers":[x["qualifier"] for x in items],
+                "classes":[x["class"] for x in items]})
+        grouped.sort(key=lambda x:(-x["value"],x["outcome"]))
+        # A record with delayed branches requires explicit primary/delayed
+        # accounting; do not let the unadjusted B-/B+ branch win.
+        if delayed: blockers.append("delayed_branch_accounting_required")
+        # B+ and EC/e+ decomposition is not inferred in this conservative pass.
+        if any(x["channel"]=="B+" for x in parsed) and any(x["channel"] in ("EC","e+") for x in parsed):
+            blockers.append("Bplus_EC_eplus_relationship_review")
+        status="No_Quantified_Outcome"
+        selected=""
+        if grouped:
+            status="Nominal_PointEstimate"
+            if any("approximate" in x["qualifiers"] for x in grouped):
+                status="Nominal_Approximate"
+            if len(grouped)>1 and grouped[0]["value"]==grouped[1]["value"]:
+                status="Unresolved_Tie"
+            elif blockers:
+                status="Review_Required"
+            elif len(grouped)>1:
+                if not interval_compare(grouped[0],grouped[1]):
+                    status="Unresolved_Overlapping_Intervals"
+                elif status=="Nominal_PointEstimate":
+                    status="Resolved_1sigma" if all(x["qualifiers"]==["point"] and x["lower"]<x["upper"] for x in grouped[:2]) else "Resolved_By_Bounds"
+            elif blockers: status="Review_Required"
+            if status not in ("Unresolved_Tie","Review_Required","Unresolved_Overlapping_Intervals"):
+                selected=grouped[0]["outcome"]
+        elif unparsed or unknown:
+            status="Review_Required"
+        status_counts[status]+=1
+        raw_n=sum(1 for _ in tokenize(r["Raw_Decay_Modes"]))
+        summaries.append({"Nuclide":r["Nuclide"],"A":r["A"],"Z":r["Z"],"Source_Line":r["Source_Line"],
+            "Half_Life":r["Half_Life"],"Raw_Decay_Modes":r["Raw_Decay_Modes"],
+            "Raw_Channel_Count":raw_n,"Unique_Quantified_Outcome_Count":len(groups),
+            "Unique_Observed_Unknown_Outcome_Count":len(set(unknown)),
+            "Expected_Unobserved_Channel_Count":len(unobserved),"Terminal_Channel_Count":sum(1 for x in parsed if str(x["outcome"]).startswith("TERMINAL:")),
+            "Unparsed_Channel_Count":len(unparsed),"Selection_Status":status,"Selected_Outcome":selected,
+            "Blockers":"|".join(blockers),"Candidate_Outcomes_JSON":json.dumps(grouped,ensure_ascii=False)})
+    outdir.mkdir(exist_ok=True)
+    def write_csv(path,rows):
+        if not rows:return
+        with path.open("w",encoding="utf-8",newline="") as f:
+            w=csv.DictWriter(f,fieldnames=list(rows[0].keys()));w.writeheader();w.writerows(rows)
+    write_csv(outdir/"branch_channels_v4.csv",channel_rows)
+    write_csv(outdir/"branch_selection_v4.csv",summaries)
+    report={"source_records":source_count,"unstable_ground_state_records":len(records),
+        "parsed_channel_rows":len(channel_rows),"summary_rows":len(summaries),
+        "status_counts":dict(sorted(status_counts.items())),
+        "raw_channel_count_total":sum(x["Raw_Channel_Count"] for x in summaries),
+        "unparsed_channel_count_total":sum(x["Unparsed_Channel_Count"] for x in summaries),
+        "records_with_review_required":sum(x["Selection_Status"]=="Review_Required" for x in summaries),
+        "records_with_delayed_beta":sum("delayed_branch_accounting_required" in x["Blockers"] for x in summaries),
+        "records_with_Bplus_EC_review":sum("Bplus_EC_eplus_relationship_review" in x["Blockers"] for x in summaries),
+        "scope_note":"Conservative channel-ledger prototype only. No decay chains are reconstructed. Delayed-beta and B+/EC/e+ cases are explicitly blocked for review rather than silently selected.",
+        "outputs":["branch_channels_v4.csv","branch_selection_v4.csv"]}
+    (outdir/"branch_selection_v4_summary.json").write_text(json.dumps(report,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
+    print(json.dumps(report,ensure_ascii=False,indent=2))
+    if len(summaries)!=3305: raise SystemExit(f"Expected 3305 unstable ground-state records, got {len(summaries)}")
+    if any(x["Unparsed_Channel_Count"] for x in summaries): raise SystemExit("Unparsed channels remain; inspect v4 ledger")
+if __name__=="__main__": main()
