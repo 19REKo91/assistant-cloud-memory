@@ -304,6 +304,32 @@ class TestNubaseV4(unittest.TestCase):
         self.assertEqual([V4.classify_channel(x[0]) for x in tokens],
                          ["primary_beta_or_capture","delayed_beta_minus","delayed_beta_minus"])
 
+    def test_nubase_state_feeding_split_parser(self):
+        self.assertEqual(V4.parse_state_feeding("100[gs=0,m=100]"),{"gs":0.0,"m":100.0})
+        self.assertEqual(V4.parse_state_feeding("100[gs=12,m=88]"),{"gs":12.0,"m":88.0})
+        with self.assertRaises(ValueError):
+            V4.parse_state_feeding("100[gs=12,m=80]")
+
+    def test_24ne_and_77ga_source_records_keep_isomer_feeding(self):
+        for name,expected in (("24Ne",{"gs":0.0,"m":100.0}),
+                              ("77Ga",{"gs":12.0,"m":88.0})):
+            record=find_ground_state(name)
+            tokens=V4.tokenize(record["Raw_Decay_Modes"])
+            self.assertEqual(len(tokens),1)
+            self.assertEqual(V4.parse_state_feeding(tokens[0][2]),expected)
+
+    def test_state_feeding_split_changes_dominant_daughter_state(self):
+        base={**V4.parse_value("=","100"),"channel":"B-","outcome":(77,32),
+              "class":"primary_beta_or_capture","state_feeding":{"gs":12.0,"m":88.0}}
+        split=V4.split_state_feeding(base)
+        self.assertEqual([x["reported_value"] for x in split],[12.0,88.0])
+        groups=[{"outcome":x["outcome"],"value":x["reported_value"],
+                 "lower":x["lower"],"upper":x["upper"],"qualifiers":[x["qualifier"]],
+                 "all_have_reported_uncertainty":x["has_reported_uncertainty"],"channel_count":1}
+                for x in split]
+        self.assertEqual(V4.select_outcome(groups,[]),
+                         ("Nominal_PointEstimate","STATE:M:(77, 32)"))
+
     def test_source_anchor_41si_bound_is_not_a_central_value(self):
         record=find_ground_state("41Si")
         tokens=V4.tokenize(record["Raw_Decay_Modes"])
