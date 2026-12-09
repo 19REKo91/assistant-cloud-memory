@@ -81,10 +81,10 @@ class TestNubaseV4(unittest.TestCase):
             {**V4.parse_value("=","70"),"channel":"EC"},
             {**V4.parse_value("=","20"),"channel":"e+"},
         ]
-        components,error=V4.resolve_bplus_components(parsed)
+        components,error,mode=V4.resolve_bplus_components(parsed)
         self.assertEqual(components,set())
         self.assertEqual(error,"component_sum_inconsistent_with_Bplus")
-        self.assertEqual(V4.resolve_bplus_components(parsed)[2],"review")
+        self.assertEqual(mode,"review")
 
     def test_incomplete_bplus_components_require_review(self):
         parsed=[
