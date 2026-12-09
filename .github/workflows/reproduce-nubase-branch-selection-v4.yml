@@ -23,6 +23,8 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
+      - name: Run parser unit tests
+        run: python -m unittest PROJECTS/nuclear-isotope-audit/scripts/test_branch_selection_v4.py -v
       - name: Build independent channel ledger and conservative selection summary
         run: python PROJECTS/nuclear-isotope-audit/scripts/reproduce_branch_selection_v4.py
       - name: Upload v4 outputs
