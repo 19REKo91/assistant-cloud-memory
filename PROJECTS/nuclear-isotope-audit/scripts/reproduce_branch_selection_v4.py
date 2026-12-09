@@ -29,6 +29,11 @@ def tokenize(raw):
     for raw_token in raw.split(";"):
         t=raw_token.strip()
         if not t or t.startswith("IS="): continue
+        compound=re.fullmatch(r"([A-Za-z0-9+-]+)\s+\?\s+([A-Za-z0-9+-]+)\s+\?",t)
+        if compound:
+            tokens.extend([(compound.group(1),"?","",compound.group(1)+" ?"),
+                           (compound.group(2),"?","",compound.group(2)+" ?")])
+            continue
         m=re.match(r"^(.*?)([=<>~])\s*(.*)$",t)
         if m:
             ch,op,payload=m.group(1).strip(),m.group(2),m.group(3).strip()
@@ -129,12 +134,21 @@ def main():
         parsed=[]; unknown=[]; unobserved=[]; unparsed=[]; flags=[]
         for ch,op,payload,rawtok in tokenize(r["Raw_Decay_Modes"]):
             if op=="?":
-                unobserved.append(ch)
-                channel_rows.append({**{k:r[k] for k in ("Nuclide","A","Z","Source_Line")},"Raw_Channel":ch,"Raw_Token":rawtok,"Channel_Class":classify_channel(ch),"Outcome":str(daughter(ch,r["A"],r["Z"])),"Operator":"?","Qualifier":"expected_unobserved","Reported_Value":"","Lower_Bound":"","Upper_Bound":"","Selection_Use":"not_quantified"})
+                out=daughter(ch,r["A"],r["Z"])
+                if out is None or classify_channel(ch)=="unclassified":
+                    unparsed.append(ch)
+                    selection_use="review_required"
+                else:
+                    unobserved.append(ch)
+                    selection_use="not_quantified"
+                channel_rows.append({**{k:r[k] for k in ("Nuclide","A","Z","Source_Line")},"Raw_Channel":ch,"Raw_Token":rawtok,"Channel_Class":classify_channel(ch),"Outcome":str(out),"Operator":"?","Qualifier":"expected_unobserved","Reported_Value":"","Lower_Bound":"","Upper_Bound":"","Selection_Use":selection_use})
                 continue
             if op=="=?":
+                out=daughter(ch,r["A"],r["Z"])
+                if out is None or classify_channel(ch)=="unclassified":
+                    unparsed.append(ch)
                 unknown.append(ch)
-                channel_rows.append({**{k:r[k] for k in ("Nuclide","A","Z","Source_Line")},"Raw_Channel":ch,"Raw_Token":rawtok,"Channel_Class":classify_channel(ch),"Outcome":str(daughter(ch,r["A"],r["Z"])),"Operator":"=?","Qualifier":"observed_unknown","Reported_Value":"","Lower_Bound":"","Upper_Bound":"","Selection_Use":"blocking_if_daughter_identified"})
+                channel_rows.append({**{k:r[k] for k in ("Nuclide","A","Z","Source_Line")},"Raw_Channel":ch,"Raw_Token":rawtok,"Channel_Class":classify_channel(ch),"Outcome":str(out),"Operator":"=?","Qualifier":"observed_unknown","Reported_Value":"","Lower_Bound":"","Upper_Bound":"","Selection_Use":"blocking_if_daughter_identified"})
                 continue
             val=parse_value(op,payload)
             out=daughter(ch,r["A"],r["Z"])
@@ -180,8 +194,6 @@ def main():
                 status="Review_Required"
             elif len(grouped)>1 and approximate_competition:
                 status="Unresolved_Approximate_Competition"
-            elif len(grouped)>1 and grouped[0]["value"]==grouped[1]["value"]:
-                status="Unresolved_Tie"
             else:
                 dominators=[g for g in grouped if all(g["lower"] > other["upper"] + TOL for other in grouped if other is not g)]
                 if len(grouped)==1:
@@ -197,6 +209,8 @@ def main():
                         status="Resolved_1sigma"
                     else:
                         status="Nominal_PointEstimate"
+                elif all(abs(x["lower"]-x["upper"])<=TOL for x in grouped) and len({round(x["value"],12) for x in grouped})==1:
+                    status="Unresolved_Tie"
                 else:
                     status="Unresolved_Overlapping_Intervals"
         elif unparsed or unknown:
