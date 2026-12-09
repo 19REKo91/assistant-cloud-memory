@@ -55,8 +55,8 @@ class NominalSensitivityTests(unittest.TestCase):
         ])
         isomer = self.row([
             {"outcome": "gs", "value": 100.0, "channels": ["IT"], "qualifiers": ["approximate"]},
-            {"outcome": "beta", "value": 0.05, "channels": ["B-"], "qualifiers": ["point"]}
-            ,{"outcome": "unknown residual", "value": None, "channels": ["derived"], "qualifiers": ["derived_interval"]}
+            {"outcome": "beta", "value": 0.05, "channels": ["B-"], "qualifiers": ["point"]},
+            {"outcome": "unknown residual", "value": None, "channels": ["derived"], "qualifiers": ["derived_interval"]}
         ], node="X-10#i1")
         chains = [
             {"Terminal_Status": "UNRESOLVED_SELECTION",
