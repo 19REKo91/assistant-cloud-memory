@@ -69,6 +69,7 @@ def parse_value(op,payload):
     lo=v-(unc[0] if unc else 0.0); hi=v+(unc[1] if unc else 0.0)
     if op=="<": lo,hi=0.0,v
     elif op==">": lo,hi=v,100.0
+    elif op=="~": lo,hi=0.0,100.0
     lo=max(0.0,lo); hi=min(100.0,hi)
     return {"reported_value":v,"uncertainty_minus":unc[0] if unc else None,
             "uncertainty_plus":unc[1] if unc else None,"lower":lo,"upper":hi,
@@ -125,6 +126,8 @@ def select_outcome(grouped, blockers):
     if not grouped:
         return ("Review_Required" if blockers else "No_Quantified_Outcome", "")
     if blockers:
+        if any(str(x).startswith("observed_unknown:") for x in blockers) and not any(str(x).startswith("unparsed:") for x in blockers):
+            return "Unresolved_Observed_Unknown", ""
         return "Review_Required", ""
     approximate_competition=(len(grouped)>1 and any("approximate" in x["qualifiers"] for x in grouped))
     if approximate_competition:
@@ -138,7 +141,7 @@ def select_outcome(grouped, blockers):
         competitors=[x for x in grouped if x is not winner]
         if any(q in ("upper_limit","lower_limit") for x in [winner]+competitors for q in x["qualifiers"]):
             status="Resolved_By_Bounds"
-        elif all(x["all_have_reported_uncertainty"] for x in [winner]+competitors):
+        elif all(x["all_have_reported_uncertainty"] and x["channel_count"]==1 for x in [winner]+competitors):
             status="Resolved_1sigma"
         else:
             status="Nominal_PointEstimate"
@@ -212,6 +215,7 @@ def main():
                 "lower":sum(x["lower"] for x in items),"upper":min(100.0,sum(x["upper"] for x in items)),
                 "qualifiers":[x["qualifier"] for x in items],
                 "all_have_reported_uncertainty":all(x["has_reported_uncertainty"] for x in items),
+                "channel_count":len(items),
                 "classes":[x["class"] for x in items]})
         grouped.sort(key=lambda x:(-x["value"],x["outcome"]))
         # A record with delayed branches requires explicit primary/delayed
