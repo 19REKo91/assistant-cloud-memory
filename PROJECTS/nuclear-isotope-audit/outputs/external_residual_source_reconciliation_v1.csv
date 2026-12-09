@@ -20,6 +20,6 @@ Nuclide,Chain_Starts,NUBASE2020_Entry,External_Source_Value,Status,Decision
 34Na,1,"B-2n~50; B-n~15","Total neutron yield 115(20); NUBASE2012 says P1n/P2n split estimated using assumed ratio 0.3 from A=30-33 trends","TOTAL_ONLY_SPLIT_ESTIMATED","No override"
 45S,1,"B-n~54; B-2n?","2015 evaluation supplement: preliminary Pn source with no measurement detail","LOW_QUALITY_SOURCE","No override"
 53K,1,"B-n=64(11); B-2n=10(5)","2015 evaluation: P1n lower limit 64(11)%; P2n upper limit 10(5)%; total 85(19)%","LIMITS_NOT_CENTRAL","No override"
-83Zn,1,"B-n~71(29); B-2n?","Covered by Z>28 evaluation; nuclide row not extracted","NOT_RESOLVED","No override"
+83Zn,1,"B-n~71(29); B-2n?","2016 experiment measured Pn=69(7)% for 82Zn, not 83Zn; no direct Pn for 83Zn retrieved","NO_DIRECT_MEASUREMENT_FOUND","No override"
 150Cs,1,"B-n~44; B-2n?","2018 study observed beta-delayed neutron but could not determine Pn precisely; adopted theoretical Pn=41% for feeding analysis","THEORY_USED_NOT_MEASURED","No override"
 134In,2,"B-n~65; B-2n<4","P0n=2.2(15)%; P1n=89(3)%; P2n=9(2)% (2021)","EXTERNAL_NODE_RESOLVED","External first-step winner β1n to 133Sn"
