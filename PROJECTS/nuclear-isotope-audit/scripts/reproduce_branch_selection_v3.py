@@ -123,8 +123,8 @@ def particle_delta(p):
     return None
 
 def outcome(channel, a, z):
-    if channel in ("SF","B-SF","B+SF"):
-        return "TERM:SF"
+    if channel=="SF": return "TERM:SF"
+    if channel in ("B-SF","B+SF"): return "TERM:"+channel
     if channel=="B-": return (a,z+1)
     if channel in ("B+","EC","e+","EC+B+"): return (a,z-1)
     if channel=="2B-": return (a,z+2)
@@ -144,7 +144,7 @@ def outcome(channel, a, z):
     if d: return (a-d[0],z-d[1])
     # Two-fragment emission has no unique residual daughter.
     if "+" in channel and particle_delta(channel.split("+",1)[0]):
-        return "TERM:SF"
+        return "TERM:CLUSTER:"+channel
     return None
 
 def combine(items):
