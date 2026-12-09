@@ -248,7 +248,7 @@ def main():
                 if residual_error:
                     blockers.append(beta_channel+"_residual:"+residual_error)
                 else:
-                    if residual["reported_value"]>0 or residual["upper"]>0:
+                    if (residual["reported_value"] is not None and residual["reported_value"]>0) or residual["upper"]>0:
                         candidates.append(residual)
                     channel_rows.append({**{k:r[k] for k in ("Nuclide","A","Z","Source_Line")},
                         "Raw_Channel":beta_channel+" [residual]",
