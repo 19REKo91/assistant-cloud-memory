@@ -273,6 +273,9 @@ class TestNubaseV4(unittest.TestCase):
     def test_alpha_daughter(self):
         self.assertEqual(V4.daughter("A", 238, 92), (234, 90))
 
+    def test_8be_is_symmetric_two_alpha_split(self):
+        self.assertEqual(V4.daughter("A", 8, 4), "TERMINAL:SYMMETRIC_ALPHA_SPLIT")
+
     def test_fission_is_terminal_not_single_daughter(self):
         self.assertEqual(V4.daughter("SF", 256, 100), "TERMINAL:SF")
 
