@@ -225,15 +225,38 @@ def main():
                 continue
             row={**{k:r[k] for k in ("Nuclide","A","Z","Source_Line")},"Raw_Channel":ch,"Raw_Token":rawtok,"Channel_Class":classify_channel(ch),"Outcome":str(out),"Operator":op,"Qualifier":val["qualifier"],"Reported_Value":val["reported_value"],"Lower_Bound":val["lower"],"Upper_Bound":val["upper"],"Selection_Use":"candidate"}
             channel_rows.append(row); parsed.append({**val,"channel":ch,"outcome":out,"class":row["Channel_Class"]})
-        # Conservative first pass: do not subtract delayed channels or collapse
-        # EC/e+ into B+ until the source's component relationships are verified.
-        # These records are held for review instead of silently double-counted.
         blockers=[]
         if unknown: blockers.append("observed_unknown:"+",".join(sorted(set(unknown))))
         if unparsed: blockers.append("unparsed:"+",".join(sorted(set(unparsed))))
         delayed=[x for x in parsed if x["class"].startswith("delayed_")]
-        primary=[x for x in parsed if x not in delayed]
-        candidates=[x for x in primary if x["reported_value"]>0 or x["upper"]>0]
+        # Keep non-beta primary channels and delayed-beta branches as
+        # independently traceable outcomes. Replace each aggregate B-/B+
+        # channel by its residual direct-beta branch when delayed branches
+        # are quantified, following the NUBASE2020 section 2.5 relation.
+        candidates=[x for x in parsed if x not in delayed and x["channel"] not in ("B-","B+")]
+        candidates.extend(delayed)
+        for beta_channel in ("B-","B+"):
+            delayed_for_beta=[x for x in delayed if x["channel"].startswith(beta_channel)]
+            primary_for_beta=[x for x in parsed if x["channel"]==beta_channel]
+            if delayed_for_beta:
+                residual, residual_error=derive_primary_residual(
+                    primary_for_beta, delayed_for_beta, beta_channel,
+                    daughter(beta_channel,r["A"],r["Z"]))
+                if residual_error:
+                    blockers.append(beta_channel+"_residual:"+residual_error)
+                else:
+                    if residual["reported_value"]>0 or residual["upper"]>0:
+                        candidates.append(residual)
+                    channel_rows.append({**{k:r[k] for k in ("Nuclide","A","Z","Source_Line")},
+                        "Raw_Channel":beta_channel+" [residual]",
+                        "Raw_Token":"DERIVED: "+ " - ".join(residual["derived_from"]),
+                        "Channel_Class":residual["class"],"Outcome":str(residual["outcome"]),
+                        "Operator":"derived","Qualifier":residual["qualifier"],
+                        "Reported_Value":residual["reported_value"],"Lower_Bound":residual["lower"],
+                        "Upper_Bound":residual["upper"],"Selection_Use":"derived_candidate"})
+            else:
+                candidates.extend(primary_for_beta)
+        candidates=[x for x in candidates if x["reported_value"]>0 or x["upper"]>0]
         # Group by physical daughter while retaining source channels.
         groups=defaultdict(list)
         for x in candidates: groups[str(x["outcome"])].append(x)
@@ -247,9 +270,6 @@ def main():
                 "channel_count":len(items),
                 "classes":[x["class"] for x in items]})
         grouped.sort(key=lambda x:(-x["value"],x["outcome"]))
-        # A record with delayed branches requires explicit primary/delayed
-        # accounting; do not let the unadjusted B-/B+ branch win.
-        if delayed: blockers.append("delayed_branch_accounting_required")
         # B+ and EC/e+ decomposition is not inferred in this conservative pass.
         if any(x["channel"]=="B+" for x in parsed) and any(x["channel"] in ("EC","e+") for x in parsed):
             blockers.append("Bplus_EC_eplus_relationship_review")
@@ -258,7 +278,8 @@ def main():
         raw_n=sum(1 for _ in tokenize(r["Raw_Decay_Modes"]))
         summaries.append({"Nuclide":r["Nuclide"],"A":r["A"],"Z":r["Z"],"Source_Line":r["Source_Line"],
             "Half_Life":r["Half_Life"],"Raw_Decay_Modes":r["Raw_Decay_Modes"],
-            "Raw_Channel_Count":raw_n,"Unique_Quantified_Outcome_Count":len(groups),
+            "Raw_Channel_Count":raw_n,"Delayed_Beta_Channel_Count":len(delayed),
+            "Unique_Quantified_Outcome_Count":len(groups),
             "Unique_Observed_Unknown_Outcome_Count":len({str(daughter(ch,r["A"],r["Z"])) for ch in unknown if daughter(ch,r["A"],r["Z"]) is not None}),
             "Expected_Unobserved_Channel_Count":len(unobserved),"Terminal_Channel_Count":sum(1 for x in parsed if str(x["outcome"]).startswith("TERMINAL:")),
             "Unparsed_Channel_Count":len(unparsed),"Selection_Status":status,"Selected_Outcome":selected,
@@ -289,9 +310,10 @@ def main():
         "raw_channel_count_total":sum(x["Raw_Channel_Count"] for x in summaries),
         "unparsed_channel_count_total":sum(x["Unparsed_Channel_Count"] for x in summaries),
         "records_with_review_required":sum(x["Selection_Status"]=="Review_Required" for x in summaries),
-        "records_with_delayed_beta":sum("delayed_branch_accounting_required" in x["Blockers"] for x in summaries),
+        "records_with_delayed_beta":sum(x["Delayed_Beta_Channel_Count"]>0 for x in summaries),
+        "records_with_beta_residual_review":sum("B-_residual:" in x["Blockers"] or "B+_residual:" in x["Blockers"] for x in summaries),
         "records_with_Bplus_EC_review":sum("Bplus_EC_eplus_relationship_review" in x["Blockers"] for x in summaries),
-        "scope_note":"Conservative channel-ledger prototype only. No decay chains are reconstructed. Delayed-beta and B+/EC/e+ cases are explicitly blocked for review rather than silently selected.",
+        "scope_note":"Channel-ledger and conservative branch-selection prototype. Quantified beta-delayed branches are subtracted from B-/B+ totals to derive residual direct-beta outcomes using NUBASE2020 section 2.5; uncertain residuals and B+/EC/e+ decomposition cases remain blocked. No decay chains are reconstructed.",
         "outputs":["branch_channels_v4.csv","branch_selection_v4.csv"]}
     (outdir/"branch_selection_v4_summary.json").write_text(json.dumps(report,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
     print(json.dumps(report,ensure_ascii=False,indent=2))
