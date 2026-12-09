@@ -283,7 +283,7 @@ def parse_record(rec):
             blockers.append("unknown_intensity:"+channel)
     if delayed_bminus and not has_bminus:
         blockers.append("delayed_without_measured_primary:B-")
-    if delayed_bplus and not has_bplus and not has_ec:
+    if delayed_bplus and not has_bplus and not has_ec and "B+" not in unknown:
         blockers.append("delayed_without_measured_primary:B+")
     if "B+" in unknown and delayed_bplus and not has_bplus:
         blockers.append("unknown_intensity:B+")
