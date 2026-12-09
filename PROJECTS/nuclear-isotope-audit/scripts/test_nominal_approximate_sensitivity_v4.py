@@ -37,7 +37,16 @@ class NominalSensitivityTests(unittest.TestCase):
         ])
         winner, top, runner, status = rank_nominal_candidates(row)
         self.assertIsNone(winner)
-        self.assertEqual(status, "NO_NUMERIC_NOMINAL_VALUE")
+        self.assertEqual(status, "INCOMPLETE_NOMINAL_VALUES")
+
+    def test_one_numeric_candidate_and_one_null_is_not_ranked(self):
+        row = self.row([
+            {"outcome": "a", "value": 99.0, "channels": ["A"], "qualifiers": ["approximate"]},
+            {"outcome": "b", "value": None, "channels": ["B"], "qualifiers": ["derived_interval"]}
+        ])
+        winner, top, runner, status = rank_nominal_candidates(row)
+        self.assertIsNone(winner)
+        self.assertEqual(status, "INCOMPLETE_NOMINAL_VALUES")
 
     def test_isomer_approximate_stop_is_included(self):
         ground = self.row([
