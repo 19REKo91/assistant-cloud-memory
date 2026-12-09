@@ -131,12 +131,15 @@ def derive_primary_residual(primary, delayed, parent_channel, parent_outcome):
     if len(primary)!=1:
         return None, "missing_or_multiple_primary_beta"
     p=primary[0]
-    central=p["reported_value"]-sum(x["reported_value"] for x in delayed)
+    # A reported number attached to ~, <, or > is not a central estimate.
+    # In those cases derive only an interval and leave the representative blank.
+    has_central=all(x.get("operator")=="=" for x in [p]+delayed)
+    central=(p["reported_value"]-sum(x["reported_value"] for x in delayed)) if has_central else None
     lower=max(0.0,p["lower"]-sum(x["upper"] for x in delayed))
     upper=min(100.0,p["upper"]-sum(x["lower"] for x in delayed))
-    if central < -TOL or lower > upper + TOL:
+    if (central is not None and central < -TOL) or lower > upper + TOL:
         return None, "delayed_intensities_exceed_primary_beta"
-    central=max(0.0,central)
+    if central is not None: central=max(0.0,central)
     return {
         "reported_value":central,
         "lower":lower,
@@ -175,7 +178,7 @@ def select_outcome(grouped, blockers):
         else:
             status="Nominal_PointEstimate"
         return status, winner["outcome"]
-    if all(abs(x["lower"]-x["upper"])<=TOL for x in grouped) and len({round(x["value"],12) for x in grouped})==1:
+    if all(abs(x["lower"]-x["upper"])<=TOL and x["value"] is not None for x in grouped) and len({round(x["value"],12) for x in grouped})==1:
         return "Unresolved_Tie", ""
     return "Unresolved_Overlapping_Intervals", ""
 
@@ -252,24 +255,25 @@ def main():
                         "Raw_Token":"DERIVED: "+ " - ".join(residual["derived_from"]),
                         "Channel_Class":residual["class"],"Outcome":str(residual["outcome"]),
                         "Operator":"derived","Qualifier":residual["qualifier"],
-                        "Reported_Value":residual["reported_value"],"Lower_Bound":residual["lower"],
+                        "Reported_Value":residual["reported_value"] if residual["reported_value"] is not None else "",
+                        "Lower_Bound":residual["lower"],
                         "Upper_Bound":residual["upper"],"Selection_Use":"derived_candidate"})
             else:
                 candidates.extend(primary_for_beta)
-        candidates=[x for x in candidates if x["reported_value"]>0 or x["upper"]>0]
+        candidates=[x for x in candidates if (x["reported_value"] is not None and x["reported_value"]>0) or x["upper"]>0]
         # Group by physical daughter while retaining source channels.
         groups=defaultdict(list)
         for x in candidates: groups[str(x["outcome"])].append(x)
         grouped=[]
         for key,items in groups.items():
             grouped.append({"outcome":key,"channels":[x["channel"] for x in items],
-                "value":sum(x["reported_value"] for x in items),
+                "value":sum(x["reported_value"] for x in items) if all(x["reported_value"] is not None for x in items) else None,
                 "lower":sum(x["lower"] for x in items),"upper":min(100.0,sum(x["upper"] for x in items)),
                 "qualifiers":[x["qualifier"] for x in items],
                 "all_have_reported_uncertainty":all(x["has_reported_uncertainty"] for x in items),
                 "channel_count":len(items),
                 "classes":[x["class"] for x in items]})
-        grouped.sort(key=lambda x:(-x["value"],x["outcome"]))
+        grouped.sort(key=lambda x:x["outcome"])
         # B+ and EC/e+ decomposition is not inferred in this conservative pass.
         if any(x["channel"]=="B+" for x in parsed) and any(x["channel"] in ("EC","e+") for x in parsed):
             blockers.append("Bplus_EC_eplus_relationship_review")
