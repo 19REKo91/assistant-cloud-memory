@@ -73,7 +73,7 @@ class TestNubaseV4(unittest.TestCase):
             {**V4.parse_value("=","90.57 8"),"channel":"EC"},
             {**V4.parse_value("=","9.43 6"),"channel":"e+"},
         ]
-        self.assertEqual(V4.resolve_bplus_components(parsed),({"EC","e+"},None))
+        self.assertEqual(V4.resolve_bplus_components(parsed),({"EC","e+"},None,"aggregate_with_measured_components"))
 
     def test_inconsistent_bplus_components_require_review(self):
         parsed=[
@@ -84,20 +84,28 @@ class TestNubaseV4(unittest.TestCase):
         components,error=V4.resolve_bplus_components(parsed)
         self.assertEqual(components,set())
         self.assertEqual(error,"component_sum_inconsistent_with_Bplus")
+        self.assertEqual(V4.resolve_bplus_components(parsed)[2],"review")
 
     def test_incomplete_bplus_components_require_review(self):
         parsed=[
             {**V4.parse_value("=","100"),"channel":"B+"},
             {**V4.parse_value("=","100"),"channel":"EC"},
         ]
-        self.assertEqual(V4.resolve_bplus_components(parsed),(set(),"missing_or_duplicate_component"))
+        self.assertEqual(V4.resolve_bplus_components(parsed),(set(),"missing_or_duplicate_component","review"))
 
     def test_separate_ec_and_positron_without_aggregate_bplus_are_retained(self):
         parsed=[
             {**V4.parse_value("=","90"),"channel":"EC"},
             {**V4.parse_value("=","10"),"channel":"e+"},
         ]
-        self.assertEqual(V4.resolve_bplus_components(parsed),(set(),None))
+        self.assertEqual(V4.resolve_bplus_components(parsed),(set(),None,"no_aggregate_component_overlap"))
+
+    def test_164ho_ec_and_bplus_are_separate_primary_components(self):
+        parsed=[
+            {**V4.parse_value("=","61 1"),"channel":"EC","class":"primary_beta_or_capture"},
+            {**V4.parse_value("=","39 1"),"channel":"B+","class":"primary_beta_or_capture"},
+        ]
+        self.assertEqual(V4.resolve_bplus_components(parsed),(set(),None,"separate_EC_and_positron"))
 
     def test_missing_primary_beta_blocks_residual(self):
         residual,error=V4.derive_primary_residual([],[{"reported_value":20,"lower":20,"upper":20,"channel":"B-n"}],"B-",(10,5))
