@@ -74,6 +74,8 @@
 - Xu et al., *Phys. Rev. C* 60, 061302(R) (1999), DOI: https://doi.org/10.1103/PhysRevC.60.061302 — رصد 135Gd و139Dy ضمن β-delayed proton precursors.
 - Langevin et al., *Nucl. Phys. A* 414 (1984), DOI: https://doi.org/10.1016/0375-9474(84)90502-5 — قياس β-delayed neutron yields لـ29–34Na؛ ملحق تقييم Birch et al. يسجل 115(20) لـ34Na.
 - Birch et al., supplementary evaluation comments: https://www.nndc.bnl.gov/nndc/journals/B-DN_paper_supplementary_file_21Aug15.pdf — يوضح أن 53K: P1n+P2n=85(19)%, lower limit P1n=64(11)%, upper limit P2n=10(5)%، وأن بيانات 45S الأولية لا تتضمن تفاصيل قياس Pn.
+- NUBASE2012, notes for 34Na: https://amdc.impcas.cn/nubase/nubase2012/Nubase2012-v3.pdf — يوضح أن P1n/P2n لـ34Na قُسّما من إجمالي 115(20) بافتراض النسبة 0.3 من النظائر المجاورة.
+- Lică et al., *Phys. Rev. C* 97, 024305 (2018), DOI: https://doi.org/10.1103/PhysRevC.97.024305 — يوضح أن Pn لـ150Cs لم يمكن تقديره بدقة من الإحصاء، وأن 41% النظرية استُخدمت لتقدير تغذية المستويات.
 - IAEA Reference Database for Beta-Delayed Neutron Emission: https://www-nds.iaea.org/beta-delayed-neutron/database.html — قاعدة التقييم والقياسات الفردية.
 - Liang et al., *Nucl. Data Sheets* 168 (2020), DOI: https://doi.org/10.1016/j.nds.2020.09.001 — تقييم Pn للنويدات ذات Z>28.
 - Birch et al., *Nucl. Data Sheets* 120 (2014), DOI: https://doi.org/10.1016/j.nds.2014.07.008 — تقييم Pn للنويدات ذات Z≤28.
