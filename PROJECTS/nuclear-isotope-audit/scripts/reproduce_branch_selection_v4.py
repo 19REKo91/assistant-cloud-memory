@@ -124,6 +124,8 @@ def particle_delta(p):
     return None
 
 def daughter(channel,a,z):
+    if channel=="A" and a==8 and z==4:
+        return "TERMINAL:SYMMETRIC_ALPHA_SPLIT"
     if channel=="SF" or channel in ("B-SF","B+SF"): return "TERMINAL:SF"
     if channel=="B-": return (a,z+1)
     if channel in ("B+","EC","e+","EC+B+"): return (a,z-1)
