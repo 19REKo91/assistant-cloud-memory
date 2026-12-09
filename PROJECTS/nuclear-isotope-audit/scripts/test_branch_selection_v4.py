@@ -51,9 +51,9 @@ class TestNubaseV4(unittest.TestCase):
         self.assertEqual(residual["outcome"],(34,12))
 
     def test_beta_delayed_branch_can_remove_all_ground_state_feeding(self):
-        primary={**V4.parse_value("=","100"),"channel":"B+","outcome":(8,3),"class":"primary_beta_or_capture"}
-        delayed={**V4.parse_value("=","100"),"channel":"B+A","outcome":"TERMINAL:CLUSTER","class":"delayed_beta_plus"}
-        residual,error=V4.derive_primary_residual([primary],[delayed],"B+",(8,3))
+        primary={**V4.parse_value("=","100"),"channel":"B+","outcome":(8,4),"class":"primary_beta_or_capture"}
+        delayed={**V4.parse_value("=","100"),"channel":"B+A","outcome":(4,2),"class":"delayed_beta_plus"}
+        residual,error=V4.derive_primary_residual([primary],[delayed],"B+",(8,4))
         self.assertIsNone(error)
         self.assertEqual(residual["reported_value"],0.0)
         self.assertEqual((residual["lower"],residual["upper"]),(0.0,0.0))
