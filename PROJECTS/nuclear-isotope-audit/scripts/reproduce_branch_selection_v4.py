@@ -275,6 +275,8 @@ def select_outcome(grouped, blockers):
             status="Resolved_By_Bounds"
         elif all(x["all_have_reported_uncertainty"] and x["channel_count"]==1 for x in [winner]+competitors):
             status="Resolved_1sigma"
+        elif any("derived_interval" in x["qualifiers"] for x in [winner]+competitors):
+            status="Resolved_By_Conservative_Intervals"
         else:
             status="Nominal_PointEstimate"
         return status, winner["outcome"]
