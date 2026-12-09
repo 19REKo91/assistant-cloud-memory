@@ -263,3 +263,12 @@ python main.py
 - التشغيل النهائي الناجح بعد إصلاح عدّاد سجلات المصدر: [GitHub Actions #48268662371](https://github.com/19REKo91/assistant-cloud-memory/actions/runs/48268662371)؛ Artifact: [16265943223](https://github.com/19REKo91/assistant-cloud-memory/actions/runs/48268662371/artifacts/16265943223).
 - النتيجة: 0 أخطاء؛ 5,843 سجل مصدر، 3,558 حالة أرضية، 3,305 سجل غير مستقر، 11,559 انتقال ابنة، و100 حدث SF نهائي. تمت مطابقة كل سجلات CSV مع المصدر، والتحقق من استمرارية المسارات وحسابات الصندوق.
 - **حدّ النطاق:** هذا مدقق مستقل للمخرجات وليس إعادة تنفيذ لمحلّل الفروع؛ لا يعيد توليد CSVs. إعادة بناء محلّل الفروع وإعادة إنتاج النتائج من النص الخام ما زالت مطلوبة قبل وصف خط التحليل بأنه قابل لإعادة الإنتاج بالكامل.
+
+## إعادة تحليل اختيار فروع NUBASE2020 v3 — 2026-12-09
+
+- المحلّل المستقل: [reproduce_branch_selection_v3.py](./scripts/reproduce_branch_selection_v3.py).
+- التشغيل: [GitHub Actions #48271274166](https://github.com/19REKo91/assistant-cloud-memory/actions/runs/48271274166) — نجح في تنفيذ إعادة التحليل وإنتاج المقارنة.
+- Artifact: [branch selection reproduction v3 JSON](https://github.com/19REKo91/assistant-cloud-memory/actions/runs/48271274166/artifacts/16266924645).
+- التقرير التفصيلي: [2026-12-09_branch_selection_reproduction_v3.md](./reports/2026-12-09_branch_selection_reproduction_v3.md).
+- 3,305/3,305 تطابق في الابنة المختارة، و3,305/3,305 في النسبة المركزية؛ 18 حالة مرجعية اجتازت الاختبار، ولا قنوات غير مفهومة.
+- لم تكتمل مطابقة كل الحقول: بقيت فروق في `Selection_Status` و`Flags` و`Outcome_Count` و`Blockers`، وأربعة سجلات في حدود عدم اليقين. v3 لا يعيد توليد ملفات السلاسل حتى تُحسم هذه التعريفات.
