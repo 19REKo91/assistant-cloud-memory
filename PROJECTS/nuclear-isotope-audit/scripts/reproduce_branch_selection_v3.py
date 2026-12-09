@@ -367,6 +367,9 @@ def main():
         "unparsed_channel_names":dict(sorted(unparsed_channels.items())),
         "observed_unknown_channel_names":dict(sorted(unknown_channels.items())),
         "mismatch_examples":mismatches[:150],
+        "selection_differences":[m for m in mismatches if any(
+            col in m["columns"] for col in
+            ["Selected_Outcome","Selected_Percent","Selected_Lower_1sigma","Selected_Upper_1sigma","Outcome_Count"])],
         "all_rows_match":not mismatches and not missing and not extra
     }
     out=root/"outputs/branch_selection_reproduction_v3.json"
