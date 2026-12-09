@@ -61,6 +61,7 @@ class TestNubaseV4(unittest.TestCase):
         tokens = V4.tokenize("B+ ?; B+p ? 2p ?")
         self.assertEqual([x[0] for x in tokens], ["B+", "B+p", "2p"])
         self.assertEqual([x[1] for x in tokens], ["?", "?", "?"])
+        self.assertEqual([x[3] for x in tokens], ["B+ ?", "B+p ? 2p ?", "B+p ? 2p ?"])
         self.assertEqual(V4.daughter("B+p", 90, 46), (89, 44))
         self.assertEqual(V4.daughter("2p", 90, 46), (88, 44))
 
