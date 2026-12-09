@@ -292,6 +292,7 @@ def derive_primary_residual(primary, delayed, parent_channel, parent_outcome, re
         "outcome":parent_outcome,
         "class":"derived_primary_beta_residual",
         "derived_from":[parent_channel]+[x["channel"] for x in delayed],
+        "state_feeding":p.get("state_feeding"),
     }, None
 
 def select_outcome(grouped, blockers):
@@ -427,7 +428,10 @@ def main():
                             "Operator":"derived","Qualifier":residual["qualifier"],
                             "Reported_Value":residual["reported_value"] if residual["reported_value"] is not None else "",
                             "Lower_Bound":residual["lower"],
-                            "Upper_Bound":residual["upper"],"Selection_Use":"derived_candidate"})
+                            "Upper_Bound":residual["upper"],
+                            "GS_Feed_Percent":residual["state_feeding"]["gs"] if residual.get("state_feeding") else "",
+                            "Isomer_Feed_Percent":residual["state_feeding"]["m"] if residual.get("state_feeding") else "",
+                            "Selection_Use":"derived_candidate"})
             else:
                 candidates.extend(primary_for_beta)
         candidates=[y for x in candidates for y in split_state_feeding(x)]
