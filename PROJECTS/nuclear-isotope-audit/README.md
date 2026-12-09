@@ -56,6 +56,7 @@
 
 ## إعادة بناء السلاسل v4 — 2026-12-09
 
+- [تقرير تدقيق مخرجات السلاسل v4](./reports/2026-12-09_v4_chain_reconstruction_audit.md) — تفاصيل التوقفات غير المحسومة، الأيزومرات، 8Be، وسلاسل U-238 وNp-237.
 - السكربت: [rebuild_decay_chains_v4.py](./scripts/rebuild_decay_chains_v4.py)
 - الاختبارات: [test_rebuild_decay_chains_v4.py](./scripts/test_rebuild_decay_chains_v4.py)
 - التشغيل الناجح: [Actions #48279628293](https://github.com/19REKo91/assistant-cloud-memory/actions/runs/48279628293).
