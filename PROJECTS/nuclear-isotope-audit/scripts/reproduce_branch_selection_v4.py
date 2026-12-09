@@ -136,6 +136,11 @@ def resolve_bplus_components(parsed, rounding_tolerance=0.1):
         return set(), None, "no_aggregate_component_overlap"
     if len(total)!=1 or len(ec)>1 or len(positron)>1:
         return set(), "missing_or_duplicate_component", "review"
+    # When aggregate B+ is explicitly 100% of parent decays, any EC/e+
+    # values listed alongside it are components of that aggregate. They
+    # cannot be additional independent branches without exceeding 100%.
+    if total[0].get("operator")=="=" and total[0].get("reported_value",0)>=99.999:
+        return {x["channel"] for x in ec+positron}, None, "aggregate_with_measured_components"
     if ec and positron:
         parts=[total[0],ec[0],positron[0]]
         if any(x.get("operator")!="=" for x in parts):
