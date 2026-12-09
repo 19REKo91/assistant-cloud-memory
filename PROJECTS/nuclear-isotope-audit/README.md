@@ -57,7 +57,7 @@
 ## إعادة بناء السلاسل v4 — 2026-12-09
 
 - تقرير السلاسل: [تدقيق مخرجات v4](./reports/2026-12-09_v4_chain_reconstruction_audit.md).
-- مقارنة الإصدارات: [تقرير v2 مقابل v4](./reports/2026-12-09_v2_v4_chain_comparison.md).
+- مقارنة الإصدارات: [تقرير v2/v3/v4](./reports/2026-12-09_v2_v4_chain_comparison.md) — مقارنة صفية v2/v4، وملخص v3 مع توضيح أن Artifact v3 لا يحتوي CSV صفياً كاملاً.
 - السكربتات: [rebuild_decay_chains_v4.py](./scripts/rebuild_decay_chains_v4.py)، [compare_decay_chains_v2_v4.py](./scripts/compare_decay_chains_v2_v4.py).
 - الاختبارات: [اختبارات السلاسل](./scripts/test_rebuild_decay_chains_v4.py)، [اختبارات المقارنة](./scripts/test_compare_decay_chains_v2_v4.py).
 - أحدث تشغيل كامل: [Actions #48280450646](https://github.com/19REKo91/assistant-cloud-memory/actions/runs/48280450646)؛ 48 اختبار محلّل، 7 اختبارات سلاسل، و5 اختبارات مقارنة.
