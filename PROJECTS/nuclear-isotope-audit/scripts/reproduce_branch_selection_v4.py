@@ -166,6 +166,61 @@ def resolve_bplus_components(parsed, rounding_tolerance=0.1):
         return set(), "EC_plus_Bplus_does_not_normalize_primary_total", "review"
     return set(), "incomplete_or_non_numeric_EC_positron_split", "review"
 
+def combine_primary_channels(channels, combined_name):
+    """Combine same-daughter EC/e+ primary components without double counting."""
+    if len(channels)==1:
+        item=dict(channels[0])
+        item["channel"]=combined_name
+        item["derived_from"]=[channels[0]["channel"]]
+        return item
+    has_central=all(x.get("operator")=="=" for x in channels)
+    central=sum(x["reported_value"] for x in channels) if has_central else None
+    return {
+        "reported_value":central,
+        "lower":sum(x["lower"] for x in channels),
+        "upper":min(100.0,sum(x["upper"] for x in channels)),
+        "qualifier":"derived_interval",
+        "has_reported_uncertainty":False,
+        "operator":"=" if has_central else "derived",
+        "channel":combined_name,
+        "outcome":channels[0]["outcome"],
+        "class":"primary_beta_or_capture",
+        "derived_from":[x["channel"] for x in channels],
+    }
+
+def resolve_beta_plus_parent(parsed, unobserved, unknown, component_error,
+                             component_mode, parent_outcome):
+    """Find beta-plus parent intensity from aggregate B+ or measured EC/e+ parts."""
+    if "B+" in unobserved or "B+" in unknown:
+        return None, set(), "aggregate_Bplus_unknown_or_unobserved"
+    if component_error:
+        return None, set(), component_error
+    bplus=[x for x in parsed if x["channel"]=="B+"]
+    ec=[x for x in parsed if x["channel"]=="EC"]
+    positron=[x for x in parsed if x["channel"]=="e+"]
+    if bplus:
+        if component_mode=="aggregate_with_measured_components":
+            parent=dict(bplus[0])
+            replace={"B+","EC","e+"}
+        elif component_mode=="separate_EC_and_positron":
+            if len(ec)!=1:
+                return None,set(),"missing_EC_component_for_separate_Bplus"
+            parent=combine_primary_channels([ec[0],bplus[0]],"B+ [EC+B+]")
+            replace={"EC","B+"}
+        else:
+            parent=dict(bplus[0])
+            replace={"B+"}
+    else:
+        components=ec+positron
+        if not components:
+            return None,set(),"missing_Bplus_or_EC_eplus_parent"
+        if any(name in unobserved or name in unknown for name in ("EC","e+")):
+            return None,set(),"EC_eplus_parent_not_fully_quantified"
+        parent=combine_primary_channels(components,"B+ [EC+e+]")
+        replace={x["channel"] for x in components}
+    parent["outcome"]=parent_outcome
+    return parent,replace,None
+
 def derive_primary_residual(primary, delayed, parent_channel, parent_outcome):
     """Subtract quantified beta-delayed branches from the primary beta branch.
 
@@ -298,22 +353,36 @@ def main():
             delayed_for_beta=[x for x in delayed if x["channel"].startswith(beta_channel)]
             primary_for_beta=[x for x in parsed if x["channel"]==beta_channel]
             if delayed_for_beta:
-                residual, residual_error=derive_primary_residual(
-                    primary_for_beta, delayed_for_beta, beta_channel,
-                    daughter(beta_channel,r["A"],r["Z"]))
-                if residual_error:
-                    blockers.append(beta_channel+"_residual:"+residual_error)
+                if beta_channel=="B-":
+                    parent,replace_channels,parent_error=(primary_for_beta,{"B-"},None) if len(primary_for_beta)==1 else (None,set(),"missing_or_multiple_primary_beta")
+                    parent=[] if parent is None else parent
                 else:
-                    if (residual["reported_value"] is not None and residual["reported_value"]>0) or residual["upper"]>0:
-                        candidates.append(residual)
-                    channel_rows.append({**{k:r[k] for k in ("Nuclide","A","Z","Source_Line")},
-                        "Raw_Channel":beta_channel+" [residual]",
-                        "Raw_Token":"DERIVED: "+ " - ".join(residual["derived_from"]),
-                        "Channel_Class":residual["class"],"Outcome":str(residual["outcome"]),
-                        "Operator":"derived","Qualifier":residual["qualifier"],
-                        "Reported_Value":residual["reported_value"] if residual["reported_value"] is not None else "",
-                        "Lower_Bound":residual["lower"],
-                        "Upper_Bound":residual["upper"],"Selection_Use":"derived_candidate"})
+                    parent,replace_channels,parent_error=resolve_beta_plus_parent(
+                        parsed,unobserved,unknown,bplus_component_error,bplus_component_mode,
+                        daughter("B+",r["A"],r["Z"]))
+                    parent=[] if parent is None else [parent]
+                if parent_error:
+                    blockers.append(beta_channel+"_residual:"+parent_error)
+                else:
+                    candidates=[x for x in candidates if x["channel"] not in replace_channels]
+                    for row in channel_rows:
+                        if row["Source_Line"]==r["Source_Line"] and row["Raw_Channel"] in replace_channels:
+                            row["Selection_Use"]="component_of_beta_residual"
+                    residual, residual_error=derive_primary_residual(
+                        parent,delayed_for_beta,beta_channel,daughter(beta_channel,r["A"],r["Z"]))
+                    if residual_error:
+                        blockers.append(beta_channel+"_residual:"+residual_error)
+                    else:
+                        if (residual["reported_value"] is not None and residual["reported_value"]>0) or residual["upper"]>0:
+                            candidates.append(residual)
+                        channel_rows.append({**{k:r[k] for k in ("Nuclide","A","Z","Source_Line")},
+                            "Raw_Channel":beta_channel+" [residual]",
+                            "Raw_Token":"DERIVED: "+ " - ".join(residual["derived_from"]+[x["channel"] for x in delayed_for_beta]),
+                            "Channel_Class":residual["class"],"Outcome":str(residual["outcome"]),
+                            "Operator":"derived","Qualifier":residual["qualifier"],
+                            "Reported_Value":residual["reported_value"] if residual["reported_value"] is not None else "",
+                            "Lower_Bound":residual["lower"],
+                            "Upper_Bound":residual["upper"],"Selection_Use":"derived_candidate"})
             else:
                 candidates.extend(primary_for_beta)
         candidates=[x for x in candidates if (x["reported_value"] is not None and x["reported_value"]>0) or x["upper"]>0]
