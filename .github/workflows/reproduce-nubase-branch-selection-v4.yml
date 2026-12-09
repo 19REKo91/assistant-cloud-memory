@@ -10,6 +10,8 @@ on:
       - "PROJECTS/nuclear-isotope-audit/scripts/test_rebuild_decay_chains_v4.py"
       - "PROJECTS/nuclear-isotope-audit/scripts/compare_decay_chains_v2_v4.py"
       - "PROJECTS/nuclear-isotope-audit/scripts/test_compare_decay_chains_v2_v4.py"
+      - "PROJECTS/nuclear-isotope-audit/scripts/nominal_approximate_sensitivity_v4.py"
+      - "PROJECTS/nuclear-isotope-audit/scripts/test_nominal_approximate_sensitivity_v4.py"
       - "PROJECTS/nuclear-isotope-audit/outputs/decay_chain_summary_v2.csv"
       - "PROJECTS/nuclear-isotope-audit/outputs/decay_chain_steps_v2.csv"
       - "PROJECTS/nuclear-isotope-audit/data/raw/nubase_4.mas20.txt"
@@ -42,6 +44,10 @@ jobs:
         run: python PROJECTS/nuclear-isotope-audit/scripts/rebuild_decay_chains_v4.py
       - name: Compare archived v2 and v4 chains
         run: python PROJECTS/nuclear-isotope-audit/scripts/compare_decay_chains_v2_v4.py
+      - name: Test nominal approximate sensitivity analysis
+        run: python PROJECTS/nuclear-isotope-audit/scripts/test_nominal_approximate_sensitivity_v4.py
+      - name: Run separate nominal approximate sensitivity analysis
+        run: python PROJECTS/nuclear-isotope-audit/scripts/nominal_approximate_sensitivity_v4.py
       - name: Upload v4 outputs
         if: always()
         uses: actions/upload-artifact@v4
@@ -57,5 +63,7 @@ jobs:
             PROJECTS/nuclear-isotope-audit/outputs/decay_chains_v4_report.json
             PROJECTS/nuclear-isotope-audit/outputs/v2_v4_chain_comparison.csv
             PROJECTS/nuclear-isotope-audit/outputs/v2_v4_chain_comparison_report.json
+            PROJECTS/nuclear-isotope-audit/outputs/nominal_approximate_sensitivity_v4.csv
+            PROJECTS/nuclear-isotope-audit/outputs/nominal_approximate_sensitivity_v4.json
           if-no-files-found: warn
           retention-days: 30
