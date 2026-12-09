@@ -183,8 +183,12 @@ def main():
             elif len(grouped)>1:
                 if not interval_compare(grouped[0],grouped[1]):
                     status="Unresolved_Overlapping_Intervals"
-                elif status=="Nominal_PointEstimate":
-                    status="Resolved_1sigma" if all(x["qualifiers"]==["point"] and x["lower"]<x["upper"] for x in grouped[:2]) else "Resolved_By_Bounds"
+                elif any(q in ("upper_limit","lower_limit") for x in grouped[:2] for q in x["qualifiers"]):
+                    status="Resolved_By_Bounds"
+                elif any(x["lower"] < x["upper"] for x in grouped[:2]):
+                    status="Resolved_1sigma"
+                else:
+                    status="Nominal_PointEstimate"
             elif blockers: status="Review_Required"
             if status not in ("Unresolved_Tie","Review_Required","Unresolved_Overlapping_Intervals"):
                 selected=grouped[0]["outcome"]
