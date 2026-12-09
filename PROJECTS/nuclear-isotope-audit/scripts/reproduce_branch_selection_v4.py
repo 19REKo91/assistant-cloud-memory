@@ -120,6 +120,33 @@ def interval_compare(winner, other):
     # A strict interval separation is needed for a resolved ranking.
     return winner["lower"] > other["upper"] + TOL
 
+def select_outcome(grouped, blockers):
+    """Select only when one outcome dominates all competitors by interval."""
+    if not grouped:
+        return ("Review_Required" if blockers else "No_Quantified_Outcome", "")
+    if blockers:
+        return "Review_Required", ""
+    approximate_competition=(len(grouped)>1 and any("approximate" in x["qualifiers"] for x in grouped))
+    if approximate_competition:
+        return "Unresolved_Approximate_Competition", ""
+    if len(grouped)==1:
+        status="Nominal_Approximate" if "approximate" in grouped[0]["qualifiers"] else "Nominal_PointEstimate"
+        return status, grouped[0]["outcome"]
+    dominators=[g for g in grouped if all(interval_compare(g, other) for other in grouped if other is not g)]
+    if len(dominators)==1:
+        winner=dominators[0]
+        competitors=[x for x in grouped if x is not winner]
+        if any(q in ("upper_limit","lower_limit") for x in [winner]+competitors for q in x["qualifiers"]):
+            status="Resolved_By_Bounds"
+        elif all(x["all_have_reported_uncertainty"] for x in [winner]+competitors):
+            status="Resolved_1sigma"
+        else:
+            status="Nominal_PointEstimate"
+        return status, winner["outcome"]
+    if all(abs(x["lower"]-x["upper"])<=TOL for x in grouped) and len({round(x["value"],12) for x in grouped})==1:
+        return "Unresolved_Tie", ""
+    return "Unresolved_Overlapping_Intervals", ""
+
 def main():
     root=Path(__file__).resolve().parents[1]
     src=root/"data/raw/nubase_4.mas20.txt"
@@ -193,36 +220,7 @@ def main():
         # B+ and EC/e+ decomposition is not inferred in this conservative pass.
         if any(x["channel"]=="B+" for x in parsed) and any(x["channel"] in ("EC","e+") for x in parsed):
             blockers.append("Bplus_EC_eplus_relationship_review")
-        status="No_Quantified_Outcome"
-        selected=""
-        if grouped:
-            status="Nominal_PointEstimate"
-            approximate_competition=(len(grouped)>1 and any("approximate" in x["qualifiers"] for x in grouped))
-            if blockers:
-                status="Review_Required"
-            elif len(grouped)>1 and approximate_competition:
-                status="Unresolved_Approximate_Competition"
-            else:
-                dominators=[g for g in grouped if all(g["lower"] > other["upper"] + TOL for other in grouped if other is not g)]
-                if len(grouped)==1:
-                    selected=grouped[0]["outcome"]
-                    status="Nominal_Approximate" if "approximate" in grouped[0]["qualifiers"] else "Nominal_PointEstimate"
-                elif len(dominators)==1:
-                    winner=dominators[0]
-                    selected=winner["outcome"]
-                    competitors=[x for x in grouped if x is not winner]
-                    if any(q in ("upper_limit","lower_limit") for x in [winner]+competitors for q in x["qualifiers"]):
-                        status="Resolved_By_Bounds"
-                    elif all(x["all_have_reported_uncertainty"] for x in [winner]+competitors):
-                        status="Resolved_1sigma"
-                    else:
-                        status="Nominal_PointEstimate"
-                elif all(abs(x["lower"]-x["upper"])<=TOL for x in grouped) and len({round(x["value"],12) for x in grouped})==1:
-                    status="Unresolved_Tie"
-                else:
-                    status="Unresolved_Overlapping_Intervals"
-        elif unparsed or unknown:
-            status="Review_Required"
+        status,selected=select_outcome(grouped,blockers)
         status_counts[status]+=1
         raw_n=sum(1 for _ in tokenize(r["Raw_Decay_Modes"]))
         summaries.append({"Nuclide":r["Nuclide"],"A":r["A"],"Z":r["Z"],"Source_Line":r["Source_Line"],
