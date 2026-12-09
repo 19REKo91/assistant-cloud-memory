@@ -57,10 +57,18 @@ class TestNubaseV4(unittest.TestCase):
         self.assertEqual(observed[1][1], "=?")
         self.assertEqual(unobserved[1][1], "?")
 
-    def test_compound_unobserved_pd90_not_silently_split(self):
+    def test_compound_unobserved_pd90_splits_into_two_modes(self):
         tokens = V4.tokenize("B+ ?; B+p ? 2p ?")
-        self.assertEqual(tokens[0][0:3], ("B+", "?", ""))
-        self.assertEqual(tokens[1][1], "UNPARSED")
+        self.assertEqual([x[0] for x in tokens], ["B+", "B+p", "2p"])
+        self.assertEqual([x[1] for x in tokens], ["?", "?", "?"])
+        self.assertEqual(V4.daughter("B+p", 90, 46), (89, 44))
+        self.assertEqual(V4.daughter("2p", 90, 46), (88, 44))
+
+    def test_nubase_branch_uncertainty_style(self):
+        x = V4.parse_value("=", "12.1 23")
+        self.assertAlmostEqual(x["uncertainty_minus"], 2.3)
+        self.assertAlmostEqual(x["lower"], 9.8)
+        self.assertAlmostEqual(x["upper"], 14.4)
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
