@@ -50,9 +50,9 @@
 
 | النويدة | سلاسل التوقف | NUBASE2020 | حالة البحث الخارجي |
 |---|---:|---|---|
-| 34Na | 1 | (B-2n\sim50), (B-n\sim15) | قاعدة IAEA المرجعية موجودة، لكن لم أستخرج في هذه الجولة صفاً موثقاً خاصاً بالنويدة؛ لا override. |
-| 45S | 1 | (B-n\sim54), (B-2n?) | لم أستخرج قيمة تقييمية مستقلة موثقة؛ لا override. |
-| 53K | 1 | (B-n=64(11)), (B-2n=10(5)) | لم أستخرج صفاً تقييمياً مستقلاً موثقاً؛ لا override. |
+| 34Na | 1 | B-2n~50; B-n~15 | تقييم 1984 يورد إجمالي عائد نيوترونات متأخرة 115(20) لكل 100 اضمحلال؛ وهذا يساوي حسابياً 15+2×50=115 وفق فرعي NUBASE. |
+| 45S | 1 | B-n~54; B-2n? | ملحق تقييم 2015 يصف مصدر Pn بأنه أولي ولا يقدم تفاصيل قياس؛ لا override. |
+| 53K | 1 | B-n=64(11); B-2n=10(5) | ملحق تقييم 2015 يوضح أن 64(11)% حد أدنى لـP1n، و10(5)% حد أعلى لـP2n، مع P1n+P2n=85(19)%. ليستا قيمتين مركزيتين مستقلتين؛ لا override. |
 | 83Zn | 1 | (B-n\sim71(29)), (B-2n?) | يشمله نطاق تقييم Liang et al. (Z>28)، لكن القيمة الخاصة به لم تُستخرج بعد؛ لا override. |
 | 150Cs | 1 | (B-n\sim44), (B-2n?) | يشمله نطاق تقييم Liang et al. (Z>28)، لكن القيمة الخاصة به لم تُستخرج بعد؛ لا override. |
 
@@ -72,6 +72,8 @@
 - Berkeley Summary table: https://nucleardata.berkeley.edu/research/betap_pages/Summary_table_Beta_delayed.pdf — القيم المذكورة لـ23Si و27P و46Mn و60Ge و112I و115Cs و121Ce و147Dy و148Er و149Yb و179Hg.
 - ENSDF, 149Yb adopted levels: https://www.nndc.bnl.gov/ensnds/149/Yb/adopted.pdf — ملاحظة أن (%\epsilon p>0) وأن نسب تغذية حالات الابنة المعروضة نسبية/تقديرية.
 - Xu et al., *Phys. Rev. C* 60, 061302(R) (1999), DOI: https://doi.org/10.1103/PhysRevC.60.061302 — رصد 135Gd و139Dy ضمن β-delayed proton precursors.
+- Langevin et al., *Nucl. Phys. A* 414 (1984), DOI: https://doi.org/10.1016/0375-9474(84)90502-5 — قياس β-delayed neutron yields لـ29–34Na؛ ملحق تقييم Birch et al. يسجل 115(20) لـ34Na.
+- Birch et al., supplementary evaluation comments: https://www.nndc.bnl.gov/nndc/journals/B-DN_paper_supplementary_file_21Aug15.pdf — يوضح أن 53K: P1n+P2n=85(19)%, lower limit P1n=64(11)%, upper limit P2n=10(5)%، وأن بيانات 45S الأولية لا تتضمن تفاصيل قياس Pn.
 - Langevin et al., *Nucl. Phys. A* 414 (1984), DOI: https://doi.org/10.1016/0375-9474(84)90502-5 — قياس β-delayed neutron yields لـ29–34Na؛ ملحق تقييم Birch et al. يسجل 115(20) لـ34Na.
 - Birch et al., supplementary evaluation comments: https://www.nndc.bnl.gov/nndc/journals/B-DN_paper_supplementary_file_21Aug15.pdf — يوضح أن 53K: P1n+P2n=85(19)%, lower limit P1n=64(11)%, upper limit P2n=10(5)%، وأن بيانات 45S الأولية لا تتضمن تفاصيل قياس Pn.
 - IAEA Reference Database for Beta-Delayed Neutron Emission: https://www-nds.iaea.org/beta-delayed-neutron/database.html — قاعدة التقييم والقياسات الفردية.
