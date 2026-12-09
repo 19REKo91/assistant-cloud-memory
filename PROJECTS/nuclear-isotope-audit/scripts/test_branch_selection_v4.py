@@ -141,8 +141,8 @@ class TestNubaseV4(unittest.TestCase):
                                      msg=f"{record['Nuclide']}: {result}")
                     review.append(record["Nuclide"])
                 count+=1
-        self.assertEqual(count,19)
-        self.assertEqual(valid,18)
+        self.assertEqual(count,20)
+        self.assertEqual(valid,19)
         self.assertEqual(review,["168Hf"])
 
 
