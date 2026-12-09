@@ -169,9 +169,9 @@ def resolve_bplus_components(parsed, rounding_tolerance=0.1):
 def derive_primary_residual(primary, delayed, parent_channel, parent_outcome):
     """Subtract quantified beta-delayed branches from the primary beta branch.
 
-    Uses conservative interval subtraction. It never invents a central value
-    for a limit; the reported central residual is retained only as arithmetic
-    on the published representative values.
+    Uses conservative interval subtraction. A derived central value is kept
+    only when every input uses the numeric '=' operator; '~', '<', and '>'
+    inputs produce bounds only.
     """
     if len(primary)!=1:
         return None, "missing_or_multiple_primary_beta"
