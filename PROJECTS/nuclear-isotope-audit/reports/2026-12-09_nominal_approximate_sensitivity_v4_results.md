@@ -48,7 +48,7 @@
 - اجتازت النسخة المحلية المعاد إنتاجها من منطق التحليل 6 اختبارات وحدات.
 - تحققت مطابقة العقد: 454/454 سلسلة موزعة على 111 عقدة توقف، دون عقد غير ممثلة.
 - لم يظهر تشغيل GitHub Actions جديد مرتبط بهذه التعديلات عبر واجهة GitHub المتاحة؛ لذلك لا ندعي أن workflow الجديد اكتمل. النتيجة هنا إعادة حساب مستقلة على Artifact v4 السابق.
-- المخرجات: `nominal_approximate_sensitivity_v4.csv` و`nominal_approximate_sensitivity_v4.json`.
+- المخرجات: `nominal_approximate_sensitivity_v4.csv` و`nominal_approximate_sensitivity_v4.json`؛ أضيف الحقل `Unrankable_Candidates_JSON` حتى تبقى القنوات ذات `value=null` ظاهرة وقابلة للمراجعة.
 
 ## الاستنتاج
 
