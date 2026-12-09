@@ -277,13 +277,17 @@ def main():
         if unknown: blockers.append("observed_unknown:"+",".join(sorted(set(unknown))))
         if unparsed: blockers.append("unparsed:"+",".join(sorted(set(unparsed))))
         delayed=[x for x in parsed if x["class"].startswith("delayed_")]
-        bplus_component_channels,bplus_component_error=resolve_bplus_components(parsed)
+        bplus_component_channels,bplus_component_error,bplus_component_mode=resolve_bplus_components(parsed)
         if bplus_component_error:
             blockers.append("Bplus_EC_eplus_relationship_review:"+bplus_component_error)
         elif bplus_component_channels:
             for row in channel_rows:
                 if row["Source_Line"]==r["Source_Line"] and row["Raw_Channel"] in bplus_component_channels:
                     row["Selection_Use"]="component_of_Bplus"
+        elif bplus_component_mode=="separate_EC_and_positron":
+            for row in channel_rows:
+                if row["Source_Line"]==r["Source_Line"] and row["Raw_Channel"]=="B+":
+                    row["Selection_Use"]="separate_positron_branch"
         # Keep non-beta primary channels and delayed-beta branches as
         # independently traceable outcomes. Replace each aggregate B-/B+
         # channel by its residual direct-beta branch when delayed branches
