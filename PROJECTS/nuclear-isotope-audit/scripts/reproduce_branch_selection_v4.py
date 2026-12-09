@@ -199,7 +199,7 @@ def main():
         summaries.append({"Nuclide":r["Nuclide"],"A":r["A"],"Z":r["Z"],"Source_Line":r["Source_Line"],
             "Half_Life":r["Half_Life"],"Raw_Decay_Modes":r["Raw_Decay_Modes"],
             "Raw_Channel_Count":raw_n,"Unique_Quantified_Outcome_Count":len(groups),
-            "Unique_Observed_Unknown_Outcome_Count":len(set(unknown)),
+            "Unique_Observed_Unknown_Outcome_Count":len({str(daughter(ch,r["A"],r["Z"])) for ch in unknown if daughter(ch,r["A"],r["Z"]) is not None}),
             "Expected_Unobserved_Channel_Count":len(unobserved),"Terminal_Channel_Count":sum(1 for x in parsed if str(x["outcome"]).startswith("TERMINAL:")),
             "Unparsed_Channel_Count":len(unparsed),"Selection_Status":status,"Selected_Outcome":selected,
             "Blockers":"|".join(blockers),"Candidate_Outcomes_JSON":json.dumps(grouped,ensure_ascii=False)})
