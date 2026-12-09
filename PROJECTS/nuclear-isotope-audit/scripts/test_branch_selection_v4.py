@@ -13,7 +13,8 @@ class TestNubaseV4(unittest.TestCase):
     @staticmethod
     def group(outcome, value, lower, upper, qualifier="point", has_uncertainty=False):
         return {"outcome":outcome,"value":value,"lower":lower,"upper":upper,
-                "qualifiers":[qualifier],"all_have_reported_uncertainty":has_uncertainty}
+                "qualifiers":[qualifier],"all_have_reported_uncertainty":has_uncertainty,
+                "channel_count":1}
 
     def test_strict_interval_dominance(self):
         groups=[self.group("daughter_A",80,78,82,has_uncertainty=True),
@@ -44,6 +45,11 @@ class TestNubaseV4(unittest.TestCase):
         self.assertEqual(V4.select_outcome(groups,["delayed_branch_accounting_required"]),
                          ("Review_Required",""))
 
+    def test_observed_unknown_has_own_status(self):
+        groups=[self.group("daughter_A",100,100,100)]
+        self.assertEqual(V4.select_outcome(groups,["observed_unknown:A"]),
+                         ("Unresolved_Observed_Unknown",""))
+
     def test_ensdf_integer_uncertainty_scaling(self):
         x = V4.parse_value("=", "25.9 23")
         self.assertAlmostEqual(x["reported_value"], 25.9)
@@ -67,6 +73,7 @@ class TestNubaseV4(unittest.TestCase):
         x = V4.parse_value("~", "88")
         self.assertEqual(x["qualifier"], "approximate")
         self.assertEqual(x["operator"], "~")
+        self.assertEqual((x["lower"],x["upper"]),(0.0,100.0))
 
     def test_isotope_abundance_is_not_decay_branch(self):
         tokens = V4.tokenize("IS=100;B-=100;A ?")
