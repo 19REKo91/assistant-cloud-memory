@@ -34,6 +34,8 @@ def group_candidates(candidates):
     return sorted(grouped,key=lambda x:x["outcome"])
 
 def state_outcome_to_node(outcome, a, z, iso_records, current_iso=None):
+    if outcome=="TERMINAL:SYMMETRIC_ALPHA_SPLIT":
+        return None,"TERMINAL_SYMMETRIC_ALPHA_SPLIT"
     if outcome.startswith("TERMINAL:SF"):
         return None,"TERMINAL_SF"
     if outcome.startswith("TERMINAL:CLUSTER"):
@@ -210,6 +212,12 @@ def main():
                 event_type=next_error
                 terminal_status=next_error
                 stop_reason=selected
+                if next_error=="TERMINAL_SYMMETRIC_ALPHA_SPLIT":
+                    daughter_name="4He+4He"
+                    daughter_state="stable_fragments"
+                    daughter_a,daughter_z=4,2
+                    end_node=daughter_name
+                    end_state=daughter_state
             elif node is None:
                 event_type=terminal_status
                 stop_reason=selected
@@ -228,6 +236,7 @@ def main():
                 "Branch_Qualifiers":json.dumps(qualifiers),"Selection_Status":status,
                 "Daughter_Outcome":selected,"Daughter_Nuclide":daughter_name,
                 "Daughter_State":daughter_state,"Daughter_A":daughter_a,"Daughter_Z":daughter_z,
+                "Daughter_Multiplicity":2 if event_type=="TERMINAL_SYMMETRIC_ALPHA_SPLIT" else (1 if daughter_name else ""),
                 "Cumulative_Path_Intensity_Percent":path_probability if probability_known else "",
                 "Event_Type":event_type})
             if next_error or node is None:
