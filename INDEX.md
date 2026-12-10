@@ -18,6 +18,7 @@
 | [اختبار P ونصف العمر في النحاس](https://raw.githubusercontent.com/19REKo91/assistant-cloud-memory/main/PROJECTS/nuclear-isotope-audit/reports/2026-12-10_copper_P_half_life_exploratory_test.md) | ارتباط P بنصف العمر واختبار تنبؤ خلفي داخل الطوبات | تدقيق النظائر |
 | [اختبار الفضة Ag](https://raw.githubusercontent.com/19REKo91/assistant-cloud-memory/main/PROJECTS/nuclear-isotope-audit/reports/2026-12-10_silver_P_half_life_comparison.md) | مقارنة توزيع الطوبات وموضع P ونصف العمر في الفضة | تدقيق النظائر |
 | [اختبار الذهب Au](https://raw.githubusercontent.com/19REKo91/assistant-cloud-memory/main/PROJECTS/nuclear-isotope-audit/reports/2026-12-10_gold_P_half_life_comparison.md) | موضع P للنظير المستقر واختبار نصف العمر في الطوبة 13 | تدقيق النظائر |
+| [اختبار المجموعة 10: Ni/Pd/Pt](https://raw.githubusercontent.com/19REKo91/assistant-cloud-memory/main/PROJECTS/nuclear-isotope-audit/reports/2026-12-10_group10_Ni_Pd_Pt_P_stability_test.md) | مقارنة مواقع P للنظائر المستقرة واختبار P مقابل A | تدقيق النظائر |
 | [Workflow Binary Box NUBASE v3.1](https://raw.githubusercontent.com/19REKo91/assistant-cloud-memory/main/.github/workflows/binary-box-nubase-v3-1.yml) | تشغيل آلي قابل لإعادة الاختبار | تدقيق النظائر |
 | [`MANIFEST.json`](https://raw.githubusercontent.com/19REKo91/assistant-cloud-memory/main/MANIFEST.json) | جرد الشجرة والأحجام ومعرّفات Git blob | عام |
 | [`README.md`](https://raw.githubusercontent.com/19REKo91/assistant-cloud-memory/main/README.md) | تعريف المستودع | عام |
