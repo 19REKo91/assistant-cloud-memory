@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Independent whole-dataset test of Binary Box P across NUBASE2020 ground states.
+"""Independent whole-dataset test v1.1 of Binary Box P across NUBASE2020 ground states.
 
 This script does not change model constants or equations. It maps the dominant
 single-step alpha/beta decay modes to ground-state daughters when present, and
@@ -142,13 +142,14 @@ def main():
         w=csv.DictWriter(f,fieldnames=cols);w.writeheader();w.writerows(stable_pairs)
 
     lines=[]
-    lines += ["# اختبار هندسة التحلل والنظائر المتساوية — NUBASE2020 v1",
+    lines += ["# اختبار هندسة التحلل والنظائر المتساوية — NUBASE2020 v1.1 (corrected decay tokens)",
               "", "## النطاق والمنهج",
               f"- سجلات الحالة الأرضية المقروءة: {len(ground)}.",
               "- استخدمنا الكتل الذرية المحسوبة من فائض الكتلة في NUBASE2020 v3.1، دون تعديل b أو معادلة P.",
               "- حُوّلت أنماط ألفا وبيتا السالبة وبيتا الموجبة والالتقاط الإلكتروني إلى ابنة أرضية متوقعة وفق تغير (A,Z).",
               "- المطابقة مع الابنة الأرضية تقريب هندسي؛ لا تحسم التغذية إلى مستوى مثار أو متماكب.",
               "- فروع التحلل المستخرجة من نص NUBASE لا تعني أن كل فرع هو المسار الوحيد.",
+              "- قنوات الانبعاث المتأخر مثل B-n وB-2n وB+2p لا تُحسب كقنوات B- أو B+ مفردة؛ ولا يعيد هذا الاختبار بناء النواتج النهائية بعد انبعاث الجسيمات.",
               "- أُحصيت كل أزواج isobars ذات A نفسه وZ مختلف، مع كتل رقمية.",
               "", "## انتقالات ألفا وبيتا المطابقة",
               f"- عدد انتقالات الأب–الابنة المطابقة: {len(transitions)}.",
