@@ -23,6 +23,7 @@
 - [تدقيق CIAAW 2024 Z=41–60](./nuclear-isotope-audit/reports/2026-12-07_CIAAW_2024_Z41-60_audit.md) — 86 سجل وفرة، مع التحقق من العلامات والاختيارات.
 - [اختبارات P ونصف العمر للنحاس والفضة والذهب](./nuclear-isotope-audit/reports/2026-12-10_copper_P_half_life_exploratory_test.md)، [الفضة](./nuclear-isotope-audit/reports/2026-12-10_silver_P_half_life_comparison.md)، [الذهب](./nuclear-isotope-audit/reports/2026-12-10_gold_P_half_life_comparison.md) — مقارنة استكشافية على مخرجات NUBASE2020 v3.1.
 - [اختبار المجموعة 10 (Ni/Pd/Pt)](./nuclear-isotope-audit/reports/2026-12-10_group10_Ni_Pd_Pt_P_stability_test.md) — مقارنة P مع A والتحقق المتقاطع على أنصاف الأعمار.
+- [التحقق المحجوب P مقابل A](./nuclear-isotope-audit/reports/2026-12-10_leave_one_element_out_P_vs_A_validation.md) — اختبار تعميم على مستوى العنصر.
 
 ## 1. إطار المثلث الكوني
 
