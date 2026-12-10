@@ -1,0 +1,36 @@
+name: Full-table LOEO validation of P versus A
+
+on:
+  push:
+    paths:
+      - ".github/workflows/loeo-all-elements.yml"
+      - "PROJECTS/nuclear-isotope-audit/scripts/loeo_all_elements_v1.py"
+      - "PROJECTS/nuclear-isotope-audit/outputs/nubase2020_v3_1_published/nubase_ground_states_v3_1.csv"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  validate-and-publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run full-table grouped validation
+        run: |
+          python PROJECTS/nuclear-isotope-audit/scripts/loeo_all_elements_v1.py
+          test -s PROJECTS/nuclear-isotope-audit/outputs/loeo_all_elements_v1/report.md
+          test -s PROJECTS/nuclear-isotope-audit/outputs/loeo_all_elements_v1/predictions.csv
+          test -s PROJECTS/nuclear-isotope-audit/outputs/loeo_all_elements_v1/per_element.csv
+      - name: Publish reproducible outputs
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add PROJECTS/nuclear-isotope-audit/outputs/loeo_all_elements_v1/
+          git commit -m "Publish full-table LOEO P versus A validation" || echo "No output changes"
+          git pull --rebase origin main
+          git push
