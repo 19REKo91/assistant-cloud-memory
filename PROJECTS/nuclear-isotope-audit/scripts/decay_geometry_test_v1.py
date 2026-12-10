@@ -116,6 +116,31 @@ def main():
         cols=list(pairs[0]) if pairs else ["A","Nuclide_1","Nuclide_2"]
         w=csv.DictWriter(f,fieldnames=cols);w.writeheader();w.writerows(pairs)
 
+    # Compare stable nuclides with radioactive nuclides having numeric half-lives
+    # within the same mass number A. This is descriptive, not held-out prediction.
+    stable_pairs=[]
+    for p in pairs:
+        s1=p["Half_Life_Status_1"]=="STABLE"
+        s2=p["Half_Life_Status_2"]=="STABLE"
+        r1=p["Half_Life_Status_1"]=="NUMERIC_REPORTED"
+        r2=p["Half_Life_Status_2"]=="NUMERIC_REPORTED"
+        if not ((s1 and r2) or (s2 and r1)):
+            continue
+        first=s1
+        stable_pairs.append({
+            "A":p["A"],
+            "Stable_Nuclide":p["Nuclide_1"] if first else p["Nuclide_2"],
+            "Radioactive_Nuclide":p["Nuclide_2"] if first else p["Nuclide_1"],
+            "Stable_minus_Radioactive_P_points":
+                (p["P_1_percent"]-p["P_2_percent"]) if first else (p["P_2_percent"]-p["P_1_percent"]),
+            "Stable_minus_Radioactive_Pcomp_points":
+                (p["Pcomp_1_percent"]-p["Pcomp_2_percent"]) if first else (p["Pcomp_2_percent"]-p["Pcomp_1_percent"]),
+        })
+    stable_path=os.path.join(OUT,"stable_vs_radioactive_isobars.csv")
+    with open(stable_path,"w",newline="",encoding="utf-8-sig") as f:
+        cols=list(stable_pairs[0]) if stable_pairs else ["A","Stable_Nuclide","Radioactive_Nuclide"]
+        w=csv.DictWriter(f,fieldnames=cols);w.writeheader();w.writerows(stable_pairs)
+
     lines=[]
     lines += ["# اختبار هندسة التحلل والنظائر المتساوية — NUBASE2020 v1",
               "", "## النطاق والمنهج",
@@ -157,6 +182,16 @@ def main():
     lines.append(f"- الأزواج ذات فرق P لا يتجاوز 0.01 نقطة مئوية (حد وصفي اختياري): {len(near)}.")
     lines.append(f"- وسيط فرق P لجميع الأزواج: {statistics.median([p['Abs_Delta_P_points'] for p in pairs]) if pairs else None}.")
     lines.append(f"- وسيط فرق Pcomp لجميع الأزواج: {statistics.median([p['Abs_Delta_Pcomp_points'] for p in pairs]) if pairs else None}.")
+    stable_less=sum(p["Stable_minus_Radioactive_P_points"]<0 for p in stable_pairs)
+    stable_greater=sum(p["Stable_minus_Radioactive_P_points"]>0 for p in stable_pairs)
+    stable_ties=len(stable_pairs)-stable_less-stable_greater
+    comp_higher=sum(p["Stable_minus_Radioactive_Pcomp_points"]>0 for p in stable_pairs)
+    comp_lower=sum(p["Stable_minus_Radioactive_Pcomp_points"]<0 for p in stable_pairs)
+    lines += ["", "### مقارنة المستقر والمشع داخل العدد الكتلي نفسه",
+              f"- الأزواج: {len(stable_pairs)}.",
+              f"- P للمستقر أقل/أعلى/مساوٍ: {stable_less}/{stable_greater}/{stable_ties}.",
+              f"- Pcomp للمستقر أعلى/أقل: {comp_higher}/{comp_lower}.",
+              "- هذا فحص وصفي على البيانات نفسها، وليس اختبار تنبؤ خارج العينة."]
     lines += ["", "## حدود الاستنتاج",
               "- Pcomp=100Z/A يميز حسابياً بين isobars مختلفة Z بحكم التعريف؛ هذا وحده لا يثبت أنه يتنبأ بالاستقرار.",
               "- P داخل الصندوق مشتق خطياً من الكتلة M، لذلك أي علاقة مع نصف العمر يجب مقارنتها بمرجع A وZ والزوجية قبل نسبتها إلى أثر مستقل.",
@@ -167,5 +202,6 @@ def main():
     print("\n".join(lines))
     print("TRANSITIONS_CSV="+trans_path)
     print("ISOBARS_CSV="+iso_path)
+    print("STABILITY_CSV="+stable_path)
 
 if __name__=="__main__": main()
