@@ -1,0 +1,33 @@
+name: Run whole-dataset Binary Box decay geometry test
+
+on:
+  push:
+    paths:
+      - ".github/workflows/run-decay-geometry-test.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  test-and-publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run independent whole-dataset test
+        run: |
+          python PROJECTS/nuclear-isotope-audit/scripts/decay_geometry_test_v1.py
+          test -s PROJECTS/nuclear-isotope-audit/outputs/decay_geometry_test_v1/report.md
+          test -s PROJECTS/nuclear-isotope-audit/outputs/decay_geometry_test_v1/ground_state_alpha_beta_transitions.csv
+          test -s PROJECTS/nuclear-isotope-audit/outputs/decay_geometry_test_v1/same_A_isobar_pairs.csv
+      - name: Publish reproducible outputs
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add PROJECTS/nuclear-isotope-audit/outputs/decay_geometry_test_v1/
+          git commit -m "Publish whole-dataset decay geometry test" || echo "No output changes"
+          git push
