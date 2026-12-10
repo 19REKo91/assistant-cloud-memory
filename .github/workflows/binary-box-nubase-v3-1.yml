@@ -1,0 +1,36 @@
+name: Binary Box — NUBASE2020 audit v3.1
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "PROJECTS/nuclear-isotope-audit/scripts/binary_box_nubase_audit_v3_1.py"
+      - ".github/workflows/binary-box-nubase-v3-1.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run NUBASE2020 audit v3.1
+        env:
+          BINARY_BOX_NUBASE_INPUT: PROJECTS/nuclear-isotope-audit/data/raw/nubase_4.mas20.txt
+          BINARY_BOX_OUTPUT_DIR: PROJECTS/nuclear-isotope-audit/outputs/binary_box_v3_1_audit
+          BINARY_BOX_PAUSE: "0"
+        run: python PROJECTS/nuclear-isotope-audit/scripts/binary_box_nubase_audit_v3_1.py
+      - name: Upload audit outputs
+        uses: actions/upload-artifact@v4
+        with:
+          name: binary-box-nubase-v3-1-audit
+          path: PROJECTS/nuclear-isotope-audit/outputs/binary_box_v3_1_audit/
+          if-no-files-found: error
+          retention-days: 30
