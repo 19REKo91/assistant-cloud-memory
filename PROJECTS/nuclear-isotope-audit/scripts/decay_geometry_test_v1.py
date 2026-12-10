@@ -135,7 +135,16 @@ def main():
             s=summarize(vals)
             lines.append(f"- {mode}, {'داخل الصندوق نفسه' if same else 'عبر حد صندوق'}: n={s['n']}, mean ΔP={s['mean']}, median={s['median']}, SD={s['sd']}, min={s['min']}, max={s['max']}.")
     alpha_same=[t["Delta_P_points"] for t in transitions if t["Mode"]=="A" and t["Same_Box"]]
+    alpha_boxes=defaultdict(list)
+    for t in transitions:
+        if t["Mode"]=="A" and t["Same_Box"]:
+            alpha_boxes[t["Parent_Box"]].append(t["Delta_P_points"])
+
     beta_same=[t["Delta_P_points"] for t in transitions if t["Mode"] in ("B-","B+","EC") and t["Same_Box"]]
+    lines += ["", "### تفصيل انتقالات ألفا حسب الصندوق"]
+    for box in sorted(alpha_boxes, key=lambda x: int(x)):
+        s=summarize(alpha_boxes[box])
+        lines.append(f"- الصندوق {box}: n={s['n']}, mean ΔP={s['mean']}, median={s['median']}, SD={s['sd']}, min={s['min']}, max={s['max']}.")
     lines += ["", "### مقارنة مباشرة داخل الصندوق",
               f"- ألفا: {summarize(alpha_same)}",
               f"- بيتا-/بيتا+/EC: {summarize(beta_same)}",
