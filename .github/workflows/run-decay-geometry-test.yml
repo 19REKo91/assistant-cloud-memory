@@ -4,6 +4,8 @@ on:
   push:
     paths:
       - ".github/workflows/run-decay-geometry-test.yml"
+      - "PROJECTS/nuclear-isotope-audit/scripts/decay_geometry_test_v1.py"
+      - "PROJECTS/nuclear-isotope-audit/outputs/nubase2020_v3_1_published/nubase_ground_states_v3_1.csv"
   workflow_dispatch:
 
 permissions:
@@ -24,6 +26,7 @@ jobs:
           test -s PROJECTS/nuclear-isotope-audit/outputs/decay_geometry_test_v1/report.md
           test -s PROJECTS/nuclear-isotope-audit/outputs/decay_geometry_test_v1/ground_state_alpha_beta_transitions.csv
           test -s PROJECTS/nuclear-isotope-audit/outputs/decay_geometry_test_v1/same_A_isobar_pairs.csv
+          test -s PROJECTS/nuclear-isotope-audit/outputs/decay_geometry_test_v1/stable_vs_radioactive_isobars.csv
       - name: Publish reproducible outputs
         run: |
           git config user.name "github-actions[bot]"
