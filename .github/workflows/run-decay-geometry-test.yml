@@ -31,3 +31,5 @@ jobs:
           git add PROJECTS/nuclear-isotope-audit/outputs/decay_geometry_test_v1/
           git commit -m "Publish whole-dataset decay geometry test" || echo "No output changes"
           git push
+
+# Triggered for the authorized whole-dataset audit.
