@@ -21,6 +21,7 @@
 - [اختبار العشوائية المشروطة لبواقي النظائر المتساوية A](./nuclear-isotope-audit/reports/2026-12-05_isobar-brick-conditional-randomization-results.md) — 9,999 محاكاة؛ لا دلالة لاصطفاف 0.008u أو 0.016u بعد تصحيح اختيار الشبكة.
 - [تدقيق AME2020 وNUBASE2020 استعداداً لـv6.2](./nuclear-isotope-audit/reports/2026-12-07_v6_2_AME2020_selected_mass_source_audit.md) و[تدقيق نصف العمر](./nuclear-isotope-audit/reports/2026-12-07_v6_2_NUBASE2020_selected_half_life_source_audit.md) — مطابقة مستقلة لمصادر الكتلة والاستقرار للنظائر الـ118، مع جدولي CSV.
 - [تدقيق CIAAW 2024 Z=41–60](./nuclear-isotope-audit/reports/2026-12-07_CIAAW_2024_Z41-60_audit.md) — 86 سجل وفرة، مع التحقق من العلامات والاختيارات.
+- [اختبارات P ونصف العمر للنحاس والفضة والذهب](./nuclear-isotope-audit/reports/2026-12-10_copper_P_half_life_exploratory_test.md)، [الفضة](./nuclear-isotope-audit/reports/2026-12-10_silver_P_half_life_comparison.md)، [الذهب](./nuclear-isotope-audit/reports/2026-12-10_gold_P_half_life_comparison.md) — مقارنة استكشافية على مخرجات NUBASE2020 v3.1.
 
 ## 1. إطار المثلث الكوني
 
