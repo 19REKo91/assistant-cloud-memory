@@ -67,6 +67,8 @@ def main():
             excluded["not_ground"]+=1; continue
         if r.get("Mass_Status")!="REPORTED_UNFLAGGED":
             excluded["mass_not_unflagged"]+=1; continue
+        if r.get("Half_Life_Status")!="NUMERIC_REPORTED":
+            excluded["half_life_not_numeric_positive"]+=1; continue
         A,Z,N,P,T=map(num,[r.get("A"),r.get("Z"),r.get("N"),r.get("P_percent"),r.get("Half_Life_Seconds")])
         if T is None or T<=0:
             excluded["half_life_not_numeric_positive"]+=1; continue
@@ -106,7 +108,7 @@ def main():
         "## Frozen protocol",
         f"- Input: {INPUT}; ground-state records in source: {len(raw)}.",
         f"- Eligible isotope records: {len(eligible)} across {len(by_element)} elements.",
-        "- Eligibility: State_Type=GROUND, Mass_Status=REPORTED_UNFLAGGED, positive numeric Half_Life_Seconds, valid A/Z/N/P.",
+        "- Eligibility: State_Type=GROUND, Mass_Status=REPORTED_UNFLAGGED, Half_Life_Status=NUMERIC_REPORTED with positive Half_Life_Seconds, valid A/Z/N/P.",
         "- Target: log10(Half_Life_Seconds).",
         "- Each element is held out in turn; all its eligible isotopes are predicted without training on that element.",
         "- Feature standardization is fitted on training data only.",
