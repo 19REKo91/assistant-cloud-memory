@@ -122,3 +122,11 @@
 
 - [تقرير CIAAW 2024 Z=41–60](https://raw.githubusercontent.com/19REKo91/assistant-cloud-memory/main/PROJECTS/nuclear-isotope-audit/reports/2026-12-07_CIAAW_2024_Z41-60_audit.md) — 86 سجلاً عبر 19 عنصراً، مع العلامات والاختيارات وتوثيق الفروق.
 - [الذاكرة الرئيسية لقاعدة بيانات النظائر](https://raw.githubusercontent.com/19REKo91/assistant-cloud-memory/main/PROJECTS/nuclear-isotope-audit/ISOTOPE_DATABASE_MASTER_MEMORY.md) — قواعد الاستئناف وحالة جميع الدفعات.
+
+
+## NUBASE2020 v3.1 — ملفات الاستخراج المنشورة
+
+- [الملف الخام NUBASE2020](https://raw.githubusercontent.com/19REKo91/assistant-cloud-memory/main/PROJECTS/nuclear-isotope-audit/data/raw/nubase_4.mas20.txt) — المصدر الخام المحفوظ في المستودع.
+- [مجلد مخرجات v3.1](https://github.com/19REKo91/assistant-cloud-memory/tree/main/PROJECTS/nuclear-isotope-audit/outputs/nubase2020_v3_1_published) — ملفات جميع السجلات، الحالات الأرضية، الحالات غير الأرضية، النحاس، الاختيارات، وتقرير التشغيل.
+- [تقرير نشر المخرجات](https://raw.githubusercontent.com/19REKo91/assistant-cloud-memory/main/PROJECTS/nuclear-isotope-audit/reports/2026-12-10_nubase2020_v3_1_outputs_published.md) — مسارات الملفات وأحجامها وأرقام التشغيل وحدود الاعتماد.
+- [Workflow إعادة الإنتاج والنشر](https://raw.githubusercontent.com/19REKo91/assistant-cloud-memory/main/.github/workflows/publish-nubase-v3-1-outputs.yml) — يعيد توليد الملفات من المصدر الخام المحفوظ.
