@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Binary Box NUBASE2020 audit v3. Standard library only."""
+"""Binary Box NUBASE2020 audit v3.1. Standard library only."""
 
 import csv
 import math
@@ -9,8 +9,14 @@ import re
 import traceback
 from urllib.request import urlopen
 
-INPUT_FILE = "/storage/emulated/0/Download/nubase_4.mas20 (1).txt"
-OUTPUT_DIR = "/storage/emulated/0/Download/binary_box_v3_1_output"
+INPUT_FILE = os.environ.get(
+    "BINARY_BOX_NUBASE_INPUT",
+    "/storage/emulated/0/Download/nubase_4.mas20 (1).txt"
+)
+OUTPUT_DIR = os.environ.get(
+    "BINARY_BOX_OUTPUT_DIR",
+    "/storage/emulated/0/Download/binary_box_v3_1_output"
+)
 B = 0.01691
 KEV_PER_U = 931494.10242
 
@@ -358,23 +364,23 @@ def run():
         cz_unflagged_records
     )
 
-    write_csv(os.path.join(OUTPUT_DIR, "nubase_all_records_v3.csv"), records, COLUMNS)
-    write_csv(os.path.join(OUTPUT_DIR, "nubase_ground_states_v3.csv"), ground, COLUMNS)
-    write_csv(os.path.join(OUTPUT_DIR, "nubase_non_ground_states_v3.csv"), non_ground, COLUMNS)
-    write_csv(os.path.join(OUTPUT_DIR, "nubase_rejected_records_v3.csv"),
+    write_csv(os.path.join(OUTPUT_DIR, "nubase_all_records_v3_1.csv"), records, COLUMNS)
+    write_csv(os.path.join(OUTPUT_DIR, "nubase_ground_states_v3_1.csv"), ground, COLUMNS)
+    write_csv(os.path.join(OUTPUT_DIR, "nubase_non_ground_states_v3_1.csv"), non_ground, COLUMNS)
+    write_csv(os.path.join(OUTPUT_DIR, "nubase_rejected_records_v3_1.csv"),
               rejected, ["Source_Line","Reason","Raw_Line"])
     write_csv(
-        os.path.join(OUTPUT_DIR, "nubase_duplicate_ground_state_keys_v3.csv"),
+        os.path.join(OUTPUT_DIR, "nubase_duplicate_ground_state_keys_v3_1.csv"),
         [{"Z":z, "A":a} for z, a in sorted(duplicate_ground_keys)],
         ["Z", "A"]
     )
-    write_csv(os.path.join(OUTPUT_DIR, "copper_ground_states_v3.csv"), copper, COLUMNS)
-    write_csv(os.path.join(OUTPUT_DIR, "copper_isotope_counts_by_box_v3.csv"),
+    write_csv(os.path.join(OUTPUT_DIR, "copper_ground_states_v3_1.csv"), copper, COLUMNS)
+    write_csv(os.path.join(OUTPUT_DIR, "copper_isotope_counts_by_box_v3_1.csv"),
               copper_summary, [
                   "Box_n","L_u","U_u","Count","Mass_Numbers","Nuclides",
                   "Estimated_Mass_Count","Unflagged_Mass_Count"
               ])
-    write_csv(os.path.join(OUTPUT_DIR, "selected_per_element_v3.csv"),
+    write_csv(os.path.join(OUTPUT_DIR, "selected_per_element_v3_1.csv"),
               selected_rows, [
                   "Z","Symbol","A","Isotope","Selection_Status","Selection_Snapshot",
                   "AME2020_Mass_u","NUBASE_Mass_u",
@@ -433,7 +439,7 @@ def run():
         "Short records are right-padded for optional fields; Raw_Line preserves the source text.",
         "Review every rejected line before calling the extraction complete."
     ]
-    with open(os.path.join(OUTPUT_DIR, "run_report_v3.txt"), "w", encoding="utf-8") as f:
+    with open(os.path.join(OUTPUT_DIR, "run_report_v3_1.txt"), "w", encoding="utf-8") as f:
         f.write("\n".join(report) + "\n")
 
     print("\n".join(report))
@@ -445,4 +451,8 @@ if __name__ == "__main__":
         run()
     except Exception:
         traceback.print_exc()
-    input("\nPress Enter to close...")
+    if os.environ.get("BINARY_BOX_PAUSE", "1") == "1":
+        try:
+            input("\nPress Enter to close...")
+        except EOFError:
+            pass
