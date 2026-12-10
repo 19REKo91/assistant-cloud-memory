@@ -13,6 +13,9 @@
 | [`INDEX.md`](https://raw.githubusercontent.com/19REKo91/assistant-cloud-memory/main/INDEX.md) | فهرس القراءة الآلية | عام |
 | [`CONTEXT.md`](https://raw.githubusercontent.com/19REKo91/assistant-cloud-memory/main/CONTEXT.md) | تعليمات القراءة والاستئناف | عام |
 | [`latest.md`](https://raw.githubusercontent.com/19REKo91/assistant-cloud-memory/main/latest.md) | آخر حالة موثقة والخطوة التالية | عام |
+| [binary_box_nubase_audit_v3_1.py](https://raw.githubusercontent.com/19REKo91/assistant-cloud-memory/main/PROJECTS/nuclear-isotope-audit/scripts/binary_box_nubase_audit_v3_1.py) | محلّل NUBASE2020 v3.1 مع إصلاح السجلات القصيرة | تدقيق النظائر |
+| [تقرير استعادة سجلات NUBASE القصيرة v3.1](https://raw.githubusercontent.com/19REKo91/assistant-cloud-memory/main/PROJECTS/nuclear-isotope-audit/reports/2026-12-10_binary_box_nubase_v3_1_short_record_recovery.md) | نتائج تشغيل 5843 سجلاً واستعادة 23 سجلاً | تدقيق النظائر |
+| [Workflow Binary Box NUBASE v3.1](https://raw.githubusercontent.com/19REKo91/assistant-cloud-memory/main/.github/workflows/binary-box-nubase-v3-1.yml) | تشغيل آلي قابل لإعادة الاختبار | تدقيق النظائر |
 | [`MANIFEST.json`](https://raw.githubusercontent.com/19REKo91/assistant-cloud-memory/main/MANIFEST.json) | جرد الشجرة والأحجام ومعرّفات Git blob | عام |
 | [`README.md`](https://raw.githubusercontent.com/19REKo91/assistant-cloud-memory/main/README.md) | تعريف المستودع | عام |
 | [`CORE/operating-rules.md`](https://raw.githubusercontent.com/19REKo91/assistant-cloud-memory/main/CORE/operating-rules.md) | قواعد التشغيل والقراءة الآلية | عام |
