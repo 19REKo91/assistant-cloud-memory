@@ -15,7 +15,7 @@ INPUT = os.path.join(BASE, "nubase_ground_states_v3_1.csv")
 OUT = "PROJECTS/nuclear-isotope-audit/outputs/decay_geometry_test_v1"
 os.makedirs(OUT, exist_ok=True)
 
-MODE_RE = re.compile(r"(?:^|;)\\s*(A|B-|B\\+|EC)\\s*([=~<>])?\\s*([0-9]+(?:\\.[0-9]+)?(?:[eE][+-]?[0-9]+)?)")
+MODE_RE = re.compile(r"(?:^|;)\s*(A|B-|B\+|EC)\s*([=~<>])?\s*([0-9]+(?:\.[0-9]+)?(?:[eE][+-]?[0-9]+)?)")
 
 def fnum(v):
     try:
